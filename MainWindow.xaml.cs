@@ -262,16 +262,30 @@ public partial class MainWindow : Window
         {
             var candidate = result.Candidates[index];
             var coverage = candidate.SourceDurationUs <= 0 ? 0 : Math.Min(1, candidate.MatchedUs / (double)candidate.SourceDurationUs);
-            var status = candidate.Status switch { "complete" => "完整匹配", "partial" => "部分匹配", _ => "低匹配" };
+            var status = (candidate.CoverageStatus ?? candidate.Status) switch
+            {
+                "complete" => "完整匹配", "partial" => "部分匹配", "needsReview" => "建议试听", _ => "匹配状态未知"
+            };
+            if (candidate.Status == "needsReview" && candidate.CoverageStatus is not null) status += " · 建议试听";
             var tail = candidate.TailMatched ? "结尾匹配" : "结尾未匹配";
             var algorithms = string.Join(" / ", candidate.Algorithms.Select(value => value switch
             {
-                "fingerprint" => "峰值指纹", "bands" => "分频带", "rhythm" => "按键节奏", _ => value
+                "fingerprint" => "峰值指纹", "bands" => "分频带", "rhythm" => "按键节奏",
+                "spectralContrast" => "弱背景音乐", _ => value
             }));
             var difference = candidate.EarlyLateDifferenceUs is long us ? $"{us / 1000.0:+0.##;-0.##;0} ms" : "—";
             var body = new StackPanel();
             body.Children.Add(new TextBlock { Text = $"#{index + 1}  {Timing.Format(Math.Max(0, candidate.VideoStartUs))} · {status} · 匹配度 {candidate.Score:F2}", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
             body.Children.Add(new TextBlock { Text = $"覆盖 {coverage:P0} ({Timing.Format(candidate.MatchedUs, false)} / {Timing.Format(candidate.SourceDurationUs, false)})\n{tail} · 前后差 {difference} · {algorithms}", TextWrapping = TextWrapping.Wrap });
+            if (candidate.ReviewReasons is { Length: > 0 })
+            {
+                var reasons = candidate.ReviewReasons.Select(reason => reason switch
+                {
+                    "rhythm" => "依据按键节奏定位", "spectralContrast" => "依据微弱背景音乐定位",
+                    "earlyLateDrift" => "前后段落点有偏差", "offsetSpread" => "各片段落点较分散", _ => reason
+                });
+                body.Children.Add(new TextBlock { Text = string.Join("；", reasons), TextWrapping = TextWrapping.Wrap });
+            }
             body.Children.Add(new CoverageStrip { Height = 6, Margin = new Thickness(0, 5, 0, 3), Range = result.SourceRange, Segments = candidate.SourceCoverage });
             if (candidate.VideoStartUs < 0)
                 body.Children.Add(new TextBlock { Text = $"录像比音源选区更早，音源选区延后 {Timing.Format(-candidate.VideoStartUs)}。", TextWrapping = TextWrapping.Wrap });
