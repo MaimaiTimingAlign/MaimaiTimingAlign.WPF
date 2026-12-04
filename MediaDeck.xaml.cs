@@ -46,9 +46,11 @@ public partial class MediaDeck : UserControl
         }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
-    internal void Open(LocalMedia media)
+    internal void Open(LocalMedia media, bool autoPlay = false)
     {
         Close();
+        playing = autoPlay;
+        if (autoPlay) PlayButton.Content = "Ⅱ";
         durationUs = media.Info.DurationUs;
         var hasVideo = media.Info.VideoIndex is not null;
         var track = media.Info.Streams.FirstOrDefault(t => t.Index == media.Info.VideoIndex);

@@ -36,6 +36,8 @@ public partial class MainWindow : Window
         DataContext = model;
         VideoRange.GetPlayhead = () => VideoDeck.PositionUs;
         SourceRange.GetPlayhead = () => SourceDeck.PositionUs;
+        EditRange.GetPlayhead = () => EditDeck.PositionUs;
+        EditRange.Changed += value => editSelection = value;
         VideoRange.Changed += value => { model.VideoRange = value; InvalidateAnalysis(); };
         SourceRange.Changed += value => { model.SourceRange = value; InvalidateAnalysis(); };
         VideoDeck.UserInteraction += () => StopPreview();
@@ -51,6 +53,7 @@ public partial class MainWindow : Window
         UpdateTuneInputs();
         RebuildCandidates();
         Refresh();
+        Loaded += StartDraftSession;
     }
 
     private void MonitorChanged(object sender, SelectionChangedEventArgs e)
@@ -108,28 +111,11 @@ public partial class MainWindow : Window
             request.Token.ThrowIfCancellationRequested();
             if (isVideo && media.Info.VideoIndex is null)
                 throw new MediaException("该文件没有可播放的视频轨，封面图片不算视频轨。请选择手元录像。");
+            await FinishPreviousEditAsync(request.Token);
             InvalidateAnalysis(refresh: false);
-            if (isVideo)
-            {
-                model.Video = media;
-                model.VideoRange = new();
-                model.ManualStartUs = 0;
-                VideoRange.Open(media.Info.DurationUs);
-                VideoDeck.Open(media);
-                VideoTitle.Text = "手元录像 · " + media.Info.Name;
-                VideoInfo.Text = MediaDescription(media.Info);
-                zoom = 0;
-                ResizeTimeline();
-            }
-            else
-            {
-                model.Source = media;
-                model.SourceRange = new();
-                SourceRange.Open(media.Info.DurationUs);
-                SourceDeck.Open(media);
-                SourceTitle.Text = "内录音源 · " + media.Info.Name;
-                SourceInfo.Text = MediaDescription(media.Info);
-            }
+            ShowMedia(isVideo, media, new());
+            ClearEditWorkspace();
+            if (draftTimer.IsEnabled) SaveDraft();
             status.Text = "";
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
@@ -153,6 +139,31 @@ public partial class MainWindow : Window
             }
             UpdateTuneInputs();
             Refresh();
+        }
+    }
+
+    private void ShowMedia(bool isVideo, LocalMedia media, Selection range)
+    {
+        if (isVideo)
+        {
+            model.Video = media;
+            model.VideoRange = range;
+            model.ManualStartUs = 0;
+            VideoRange.Open(media.Info.DurationUs, range);
+            VideoDeck.Open(media);
+            VideoTitle.Text = "手元录像 · " + media.Info.Name;
+            VideoInfo.Text = MediaDescription(media.Info);
+            zoom = 0;
+            ResizeTimeline();
+        }
+        else
+        {
+            model.Source = media;
+            model.SourceRange = range;
+            SourceRange.Open(media.Info.DurationUs, range);
+            SourceDeck.Open(media);
+            SourceTitle.Text = "内录音源 · " + media.Info.Name;
+            SourceInfo.Text = MediaDescription(media.Info);
         }
     }
 
@@ -251,15 +262,20 @@ public partial class MainWindow : Window
         {
             var candidate = result.Candidates[index];
             var coverage = candidate.SourceDurationUs <= 0 ? 0 : Math.Min(1, candidate.MatchedUs / (double)candidate.SourceDurationUs);
-            var status = candidate.Status switch { "complete" => "完整匹配", "partial" => "部分匹配", _ => "待确认" };
+            var status = candidate.Status switch { "complete" => "完整匹配", "partial" => "部分匹配", _ => "低匹配" };
             var tail = candidate.TailMatched ? "结尾匹配" : "结尾未匹配";
-            var algorithms = string.Join(" / ", candidate.Algorithms.Select(value => value == "fingerprint" ? "峰值指纹" : "分频带"));
+            var algorithms = string.Join(" / ", candidate.Algorithms.Select(value => value switch
+            {
+                "fingerprint" => "峰值指纹", "bands" => "分频带", "rhythm" => "按键节奏", _ => value
+            }));
             var difference = candidate.EarlyLateDifferenceUs is long us ? $"{us / 1000.0:+0.##;-0.##;0} ms" : "—";
             var body = new StackPanel();
-            body.Children.Add(new TextBlock { Text = $"#{index + 1}  {Timing.Format(candidate.VideoStartUs)} · {status} · 匹配度 {candidate.Score:F2}", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            body.Children.Add(new TextBlock { Text = $"#{index + 1}  {Timing.Format(Math.Max(0, candidate.VideoStartUs))} · {status} · 匹配度 {candidate.Score:F2}", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
             body.Children.Add(new TextBlock { Text = $"覆盖 {coverage:P0} ({Timing.Format(candidate.MatchedUs, false)} / {Timing.Format(candidate.SourceDurationUs, false)})\n{tail} · 前后差 {difference} · {algorithms}", TextWrapping = TextWrapping.Wrap });
             body.Children.Add(new CoverageStrip { Height = 6, Margin = new Thickness(0, 5, 0, 3), Range = result.SourceRange, Segments = candidate.SourceCoverage });
-            if (!candidate.FitsVideo)
+            if (candidate.VideoStartUs < 0)
+                body.Children.Add(new TextBlock { Text = $"录像比音源选区更早，音源选区延后 {Timing.Format(-candidate.VideoStartUs)}。", TextWrapping = TextWrapping.Wrap });
+            if (model.Video is { } video && !result.SourceRange.CanPlaceAt(candidate.VideoStartUs, video.Info.DurationUs))
                 body.Children.Add(new TextBlock { Text = "⚠ 音源超出录像范围，请调整落点或缩短选区。", TextWrapping = TextWrapping.Wrap });
             var button = new Button { Content = body, Tag = candidate, HorizontalContentAlignment = HorizontalAlignment.Stretch, ToolTip = "选择并跳转到此候选" };
             button.Click += (_, _) => PickCandidate(candidate);
@@ -301,7 +317,7 @@ public partial class MainWindow : Window
         if (model.Video is null) return;
         model.Manual = true;
         model.ManualStartUs = Math.Clamp(us, 0, model.Video.Info.DurationUs);
-        model.OffsetUs = 0;
+        model.OffsetUs = Math.Min(0, us);
         MixChanged();
     }
 
@@ -555,6 +571,7 @@ public partial class MainWindow : Window
 
     private void Tick(object? sender, EventArgs e)
     {
+        if (EditTab.IsSelected) { (editPreviewPath is null ? EditDeck : EditedDeck).UpdateClock(); return; }
         if (model.Video is null && model.Source is null) return;
         if (previewAudio is { } audio && model.PreviewWindow is { } window)
         {
@@ -607,6 +624,7 @@ public partial class MainWindow : Window
     {
         using var request = new CancellationTokenSource();
         export = request;
+        var version = CaptureWork();
         exportedPath = null;
         model.ExportProgress = 0;
         model.ExportStatus = $"正在导出…\n{target}";
@@ -622,6 +640,7 @@ public partial class MainWindow : Window
             });
             await processor.ExportAsync(mix, target, progress.Report, overwrite, request.Token);
             exportedPath = target;
+            if (EditList.Items.Count == 0) FinishDraftExport(version);
             model.ExportProgress = 100;
             model.ExportStatus = $"导出完成\n{target}";
         }
@@ -660,6 +679,9 @@ public partial class MainWindow : Window
         if (canClose) return;
         e.Cancel = true;
         if (closing) return;
+        if (draftTimer.IsEnabled && !SaveDraft() && MessageBox.Show(this, "草稿保存失败，仍要退出吗？", "自动草稿", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        draftTimer.Stop();
+        draftRestore.Cancel();
         closing = true;
         IsEnabled = false;
         timer.Stop();
@@ -668,11 +690,16 @@ public partial class MainWindow : Window
         analysis?.Cancel();
         export?.Cancel();
         StopPreview(refresh: false);
+        editJob?.Cancel();
+        EditDeck.Close();
+        CloseEditPreview();
         VideoDeck.Close();
         SourceDeck.Close();
         try { await Task.WhenAll(pending.ToArray()); }
         finally
         {
+            DeleteEditFile(editProduct?.Path);
+            draftLock?.Dispose();
             canClose = true;
             await Dispatcher.InvokeAsync(Close);
         }
@@ -707,6 +734,8 @@ public partial class MainWindow : Window
         if (!ready || closing) return;
         model.Refresh();
         var hasMedia = model.HasMedia && videoLoad is null && sourceLoad is null;
+        EditTab.IsEnabled = editProduct is not null || editJob is not null || hasMedia && model.Fits;
+        EnterEditButton.IsEnabled = hasMedia && model.Fits && editJob is null;
         RangeTab.IsEnabled = TuneTab.IsEnabled = model.HasMedia;
         ExportTab.IsEnabled = model.Fits || export is not null || exportedPath is not null;
         if (ExportTab.IsSelected && !ExportTab.IsEnabled) Inspector.SelectedItem = TuneTab;

@@ -30,15 +30,17 @@ internal sealed class WorkspaceViewModel : INotifyPropertyChanged
     public bool HasMedia => Video is not null && Source is not null;
     public long? BaseStartUs => Manual ? ManualStartUs : Candidate?.VideoStartUs;
     public Interval? ResolvedSource => Source is null ? null : Interval.Resolve(SourceRange, Source.Info.DurationUs);
-    public Interval? Insertion => BaseStartUs is long start && ResolvedSource is { } source
-        ? new(start + OffsetUs, start + OffsetUs + source.DurationUs) : null;
-    public bool Fits => Video is not null && Insertion is { StartUs: >= 0 } range && range.EndUs <= Video.Info.DurationUs;
-    public MixSettings? Mix => Fits && Video is not null && Source is not null && Insertion is { } range
-        ? new(Video, Source, range.StartUs, SourceRange, EffectiveLiveGain, EffectiveSourceGain) : null;
+    private long? AlignedStartUs => BaseStartUs + OffsetUs;
+    private Interval? AudibleSource => AlignedStartUs is long start ? ResolvedSource?.TrimBeforeRecording(start) : null;
+    public Interval? Insertion => AlignedStartUs is long start && AudibleSource is { } audible
+        ? new(Math.Max(0, start), Math.Max(0, start) + audible.DurationUs) : null;
+    public bool Fits => Video is not null && AlignedStartUs is long start && ResolvedSource?.CanPlaceAt(start, Video.Info.DurationUs) == true;
+    public MixSettings? Mix => Fits && Video is not null && Source is not null && AlignedStartUs is long start
+        ? new(Video, Source, start, SourceRange, EffectiveLiveGain, EffectiveSourceGain) : null;
     public double EffectiveLiveGain => LiveMuted ? 0 : LiveGain;
     public double EffectiveSourceGain => SourceMuted ? 0 : SourceGain;
-    public string PlacementText => Insertion is { } insertion && ResolvedSource is { } source
-        ? $"音源插入点：{Describe(insertion)}\n音源选区：{Describe(source)}"
+    public string PlacementText => Insertion is { } insertion && AudibleSource is { } source
+        ? $"录像混音区间：{Describe(insertion)}\n实际使用的音源：{Describe(source)}"
         : "请选择候选，或用手动模式指定插入点。";
     public string FitWarning => Insertion is not null && !Fits ? "音源选区无法完整放入录像。请调整落点或缩短音源选区。" : "";
     public string ExportSummary => $"录像：{Video?.Info.Name} · {Timing.Format(Video?.Info.DurationUs ?? 0)}\n音源：{Source?.Info.Name}\n{PlacementText}\n现场原声：{GainLabel(EffectiveLiveGain)}　 音源：{GainLabel(EffectiveSourceGain)}";

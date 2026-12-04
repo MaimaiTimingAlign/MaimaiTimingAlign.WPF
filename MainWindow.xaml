@@ -18,7 +18,7 @@
         <Grid>
             <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
             <Grid.ColumnDefinitions><ColumnDefinition Width="5*" MinWidth="398" /><ColumnDefinition Width="8" /><ColumnDefinition Width="7*" MinWidth="390" /></Grid.ColumnDefinitions>
-            <TabControl x:Name="Inspector" TabStripPlacement="Left" ItemContainerStyle="{StaticResource NavigationItem}">
+            <TabControl x:Name="Inspector" TabStripPlacement="Left" ItemContainerStyle="{StaticResource NavigationItem}" SelectionChanged="InspectorChanged">
                 <TabControl.Template>
                     <ControlTemplate TargetType="TabControl">
                         <DockPanel>
@@ -168,8 +168,32 @@
                                     <Button x:Name="StopPreviewButton" Content="停止试听" Click="StopPreviewClick" />
                                 </WrapPanel>
                                 <TextBlock Style="{StaticResource Note}" Text="{Binding PreviewStatus}" />
+                                <Button x:Name="EnterEditButton" Content="将当前混音放入剪辑台" Click="EnterEdit" />
                             </StackPanel>
                         </Border>
+                    </StackPanel></ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="EditTab" Header="剪辑" Tag="&#xE8C6;">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+                        <TextBlock Style="{StaticResource Note}" Text="按完整混音的时间选段。裁掉会移除画面和声音，禁音会保留画面。" />
+                        <StackPanel x:Name="EditControls">
+                            <local:RangeEditor x:Name="EditRange" />
+                            <WrapPanel x:Name="MarkButtons">
+                                <Button Content="裁掉选段" Click="AddCut" />
+                                <Button Content="禁音选段" Click="AddMute" />
+                            </WrapPanel>
+                            <ListBox x:Name="EditList" MaxHeight="185" AutomationProperties.Name="已添加的剪辑区间" />
+                            <WrapPanel>
+                                <Button x:Name="RemoveMarkButton" Content="撤销选中项" Click="RemoveEdit" />
+                                <Button x:Name="PreviewEditButton" Content="预览剪辑效果" Click="PreviewEdit" />
+                                <Button Style="{StaticResource Primary}" Content="导出剪辑 MP4…" Click="SaveEdit" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <TextBlock x:Name="EditStatus" Style="{StaticResource Note}" />
+                        <WrapPanel>
+                            <Button x:Name="RetryEdit" Content="重新载入混音" Click="RetryEditClick" Visibility="Collapsed" />
+                            <Button x:Name="CancelEdit" Content="取消处理" Click="CancelEditClick" Visibility="Collapsed" />
+                        </WrapPanel>
                     </StackPanel></ScrollViewer>
                 </TabItem>
                 <TabItem x:Name="ExportTab" Header="导出" Tag="&#xEDE1;">
@@ -193,7 +217,7 @@
             </TabControl>
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ToolTip="调整面板宽度" />
             <Border Grid.Column="2" CornerRadius="8" Padding="12" Margin="0,8,12,0" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-            <DockPanel>
+            <Grid><DockPanel x:Name="MixMonitors">
                 <TabControl x:Name="MonitorTabs" DockPanel.Dock="Top" Padding="0" BorderThickness="0" SelectionChanged="MonitorChanged">
                     <TabItem Header="手元画面" /><TabItem x:Name="SourceMonitor" Header="音源画面" />
                 </TabControl>
@@ -207,9 +231,15 @@
                         <local:MediaDeck x:Name="SourceDeck" />
                     </DockPanel>
                 </Grid>
-            </DockPanel>
+            </DockPanel><DockPanel x:Name="EditMonitor" Visibility="Collapsed">
+                <TextBlock x:Name="EditMonitorTitle" DockPanel.Dock="Top" Margin="4,5" Text="完整混音 · 选段监听" />
+                <Grid>
+                    <local:MediaDeck x:Name="EditDeck" />
+                    <local:MediaDeck x:Name="EditedDeck" Visibility="Collapsed" />
+                </Grid>
+            </DockPanel></Grid>
             </Border>
-            <Border Grid.Row="1" Grid.ColumnSpan="3" Margin="82,8,12,0" Padding="12,4" CornerRadius="8" BorderThickness="1" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+            <Border x:Name="AlignmentTimeline" Grid.Row="1" Grid.ColumnSpan="3" Margin="82,8,12,0" Padding="12,4" CornerRadius="8" BorderThickness="1" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                 <StackPanel>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Left" Margin="0,0,18,0" Text="时间线" VerticalAlignment="Center" FontWeight="SemiBold" />

@@ -16,10 +16,10 @@ public partial class RangeEditor : UserControl
 
     public RangeEditor() => InitializeComponent();
 
-    internal void Open(long durationUs)
+    internal void Open(long durationUs, Selection? initial = null)
     {
         duration = durationUs;
-        selection = new();
+        selection = initial ?? new();
         Error.Text = "";
         Refresh();
     }
