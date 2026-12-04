@@ -2,10 +2,14 @@
   <PropertyGroup>
     <OutputType>Package</OutputType>
     <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>zh-CN</Cultures>
     <OutputPath>..\bin\installer\</OutputPath>
     <AppVersion Condition="'$(AppVersion)' == ''">1.0.0</AppVersion>
     <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildProjectDirectory)\..\bin\publish\win-x64</PublishDir>
     <OutputName>maimai-timing-align-$(AppVersion)-x64</OutputName>
     <DefineConstants>PublishDir=$(PublishDir);AppVersion=$(AppVersion)</DefineConstants>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="7.0.1" />
+  </ItemGroup>
 </Project>
