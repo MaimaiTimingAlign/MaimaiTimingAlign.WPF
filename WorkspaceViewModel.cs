@@ -38,7 +38,7 @@ internal sealed class WorkspaceViewModel : INotifyPropertyChanged
     public double EffectiveLiveGain => LiveMuted ? 0 : LiveGain;
     public double EffectiveSourceGain => SourceMuted ? 0 : SourceGain;
     public string PlacementText => Insertion is { } insertion && ResolvedSource is { } source
-        ? $"录像插入：{Describe(insertion)}\n音源选区：{Describe(source)}"
+        ? $"音源插入点：{Describe(insertion)}\n音源选区：{Describe(source)}"
         : "请选择候选，或用手动模式指定插入点。";
     public string FitWarning => Insertion is not null && !Fits ? "音源选区无法完整放入录像。请调整落点或缩短音源选区。" : "";
     public string ExportSummary => $"录像：{Video?.Info.Name} · {Timing.Format(Video?.Info.DurationUs ?? 0)}\n音源：{Source?.Info.Name}\n{PlacementText}\n现场原声：{GainLabel(EffectiveLiveGain)}　 音源：{GainLabel(EffectiveSourceGain)}";

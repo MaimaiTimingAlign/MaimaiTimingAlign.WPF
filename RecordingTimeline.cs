@@ -15,8 +15,6 @@ public sealed class RecordingTimeline : FrameworkElement
     private static readonly Brush Outside = BrushFor(0xEA9BA9);
     private static readonly Brush Preview = BrushFor(0xDA931F);
     private static readonly Brush Marker = BrushFor(0x775583);
-    private static readonly Brush Ink = BrushFor(0x233B4A);
-    private static readonly Pen Playhead = new(Ink, 2);
     private WorkspaceViewModel? workspace;
     private long position;
     private double zoom;
@@ -37,6 +35,7 @@ public sealed class RecordingTimeline : FrameworkElement
     {
         if (workspace?.Video is not { } video || ActualWidth <= Padding * 2) return;
         var duration = video.Info.DurationUs;
+        var ink = (Brush)GetValue(System.Windows.Documents.TextElement.ForegroundProperty);
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         var full = new Interval(0, duration);
         Band(Track, full, 26, 22);
@@ -51,18 +50,18 @@ public sealed class RecordingTimeline : FrameworkElement
             var candidate = candidates[index];
             var x = X(candidate.VideoStartUs, duration);
             var chosen = !workspace.Manual && workspace.Candidate == candidate;
-            dc.DrawRoundedRectangle(chosen ? Ink : Marker, null, new Rect(x - 9, 3, 18, 19), 4, 4);
+            dc.DrawRoundedRectangle(chosen ? Brushes.DarkSlateBlue : Marker, null, new Rect(x - 9, 3, 18, 19), 4, 4);
             Label((index + 1).ToString(CultureInfo.InvariantCulture), x, 5, Brushes.White);
-            dc.DrawLine(new Pen(chosen ? Ink : Marker, 1), new Point(x, 22), new Point(x, 75));
+            dc.DrawLine(new Pen(chosen ? ink : Marker, 1), new Point(x, 22), new Point(x, 75));
         }
 
         var cursor = X(position, duration);
-        dc.DrawLine(Playhead, new Point(cursor, 24), new Point(cursor, 76));
+        dc.DrawLine(new Pen(ink, 2), new Point(cursor, 24), new Point(cursor, 76));
         var ticks = Math.Min(Math.Clamp((int)(5 * zoom), 5, 40), Math.Max(2, (int)((ActualWidth - 2 * Padding) / 81)));
         for (var index = 0; index <= ticks; index++)
         {
             var stamp = (long)(duration * (index / (double)ticks));
-            Label(Timing.Format(stamp, zoom >= 4), X(stamp, duration), 81, Ink);
+            Label(Timing.Format(stamp, zoom >= 4), X(stamp, duration), 81, ink);
         }
         return;
 

@@ -2,26 +2,26 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel>
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Content="↺ 整段" Click="Reset" />
+        <DockPanel Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Content="整段" ToolTip="恢复完整时间范围" Click="Reset" />
             <TextBlock x:Name="Length" VerticalAlignment="Center" />
         </DockPanel>
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Content="取播放位置" Tag="start" Click="FromPlayhead" />
-            <TextBox x:Name="Start" DockPanel.Dock="Right" Width="100" Tag="start" LostKeyboardFocus="CommitOnBlur"
+        <TextBlock Text="起点（含）" />
+        <DockPanel Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Content="取播放位置" Margin="8,0,0,0" Tag="start" Click="FromPlayhead" />
+            <TextBox x:Name="Start" HorizontalAlignment="Stretch" FontFamily="Consolas" Tag="start" LostKeyboardFocus="CommitOnBlur"
                      KeyDown="CommitOnEnter" AutomationProperties.Name="起点（含）" />
-            <TextBlock Text="起点（含）" VerticalAlignment="Center" />
         </DockPanel>
         <Slider x:Name="StartSlider" Tag="start" IsMoveToPointEnabled="True" SmallChange="100000" LargeChange="1000000"
                 ValueChanged="Slide" AutomationProperties.Name="拖动选区起点" />
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Content="取播放位置" Tag="end" Click="FromPlayhead" />
-            <TextBox x:Name="End" DockPanel.Dock="Right" Width="100" Tag="end" LostKeyboardFocus="CommitOnBlur"
+        <TextBlock Text="终点（不含）" Margin="0,8,0,0" />
+        <DockPanel Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Content="取播放位置" Margin="8,0,0,0" Tag="end" Click="FromPlayhead" />
+            <TextBox x:Name="End" HorizontalAlignment="Stretch" FontFamily="Consolas" Tag="end" LostKeyboardFocus="CommitOnBlur"
                      KeyDown="CommitOnEnter" AutomationProperties.Name="终点（不含）" />
-            <TextBlock Text="终点（不含）" VerticalAlignment="Center" />
         </DockPanel>
         <Slider x:Name="EndSlider" Tag="end" IsMoveToPointEnabled="True" SmallChange="100000" LargeChange="1000000"
                 ValueChanged="Slide" AutomationProperties.Name="拖动选区终点" />
-        <TextBlock x:Name="Error" Foreground="#B42342" TextWrapping="Wrap" />
+        <TextBlock x:Name="Error" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

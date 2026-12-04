@@ -11,24 +11,20 @@
                            VerticalAlignment="Center" Text="等待素材" />
             </Grid>
         </Grid>
-        <StackPanel Grid.Row="1" Margin="4,4,4,6">
+        <StackPanel Grid.Row="1" Margin="0,6,0,0">
+            <Slider x:Name="Scrubber" IsMoveToPointEnabled="True" AutomationProperties.Name="播放位置"
+                    ValueChanged="Scrub" Thumb.DragStarted="StartScrub" Thumb.DragCompleted="FinishScrub" />
             <DockPanel>
-                <Button x:Name="PlayButton" DockPanel.Dock="Left" Content="▶" ToolTip="播放 / 暂停" Click="TogglePlay" />
-                <TextBlock x:Name="Clock" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" />
-                <Slider x:Name="Scrubber" IsMoveToPointEnabled="True" VerticalAlignment="Center"
-                        AutomationProperties.Name="播放位置" ValueChanged="Scrub"
-                        Thumb.DragStarted="StartScrub" Thumb.DragCompleted="FinishScrub" />
-            </DockPanel>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="音量" VerticalAlignment="Center" />
-                <Slider x:Name="Volume" Maximum="100" Value="100" Width="100" Margin="6,0"
+                <Button x:Name="PlayButton" DockPanel.Dock="Left" Width="36" Content="▶" ToolTip="播放 / 暂停" AutomationProperties.Name="播放或暂停" Click="TogglePlay" />
+                <Button x:Name="MuteButton" DockPanel.Dock="Right" Width="36" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE767;" ToolTip="切换静音" AutomationProperties.Name="切换素材静音" Click="ToggleMute" />
+                <TextBlock DockPanel.Dock="Right" Width="34" FontSize="12" VerticalAlignment="Center" Text="{Binding Value, ElementName=Volume, StringFormat={}{0:0}%}" />
+                <Slider x:Name="Volume" DockPanel.Dock="Right" Maximum="100" Value="50" Width="60" Margin="6,0"
                         VerticalAlignment="Center" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True"
                         TickFrequency="1" SmallChange="1" ValueChanged="ChangeVolume" AutomationProperties.Name="素材播放音量" />
-                <TextBlock Width="42" VerticalAlignment="Center" Text="{Binding Value, ElementName=Volume, StringFormat={}{0:0}%}" />
-                <Button x:Name="MuteButton" Content="静音" ToolTip="切换原始播放器静音" Click="ToggleMute" />
-            </StackPanel>
-            <WrapPanel x:Name="Steps" />
-            <TextBlock x:Name="Error" Foreground="#B42342" TextWrapping="Wrap" />
+                <TextBlock x:Name="Clock" FontFamily="Consolas" FontSize="12" Margin="4,0" VerticalAlignment="Center" />
+            </DockPanel>
+            <WrapPanel x:Name="Steps" Margin="0,4,0,0" />
+            <TextBlock x:Name="Error" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" />
         </StackPanel>
     </Grid>
 </UserControl>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="maimai Timing Align"
+           Manufacturer="maimai Timing Align"
+           Version="$(AppVersion)"
+           UpgradeCode="DD8FC28D-B24F-4F1A-8B74-9183CC356A65"
+           Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="maimai Timing Align" />
+    </StandardDirectory>
+
+    <Feature Id="Application" Title="maimai Timing Align">
+      <ComponentGroupRef Id="ApplicationFiles" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Component Id="DesktopApplication">
+        <File Id="ApplicationExe" Source="$(PublishDir)\MaimaiTimingAlign.WPF.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="maimai Timing Align" WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+        </File>
+      </Component>
+      <Files Include="$(PublishDir)\**">
+        <Exclude Files="$(PublishDir)\MaimaiTimingAlign.WPF.exe" />
+      </Files>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

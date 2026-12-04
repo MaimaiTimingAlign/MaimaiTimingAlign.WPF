@@ -99,7 +99,7 @@ public partial class MainWindow : Window
         using var request = new CancellationTokenSource();
         if (isVideo) { videoLoad?.Cancel(); videoLoad = request; }
         else { sourceLoad?.Cancel(); sourceLoad = request; }
-        status.Foreground = Brushes.DimGray;
+        status.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
         status.Text = "正在探测素材…";
         Refresh();
         try
@@ -137,7 +137,7 @@ public partial class MainWindow : Window
         {
             if (!request.IsCancellationRequested)
             {
-                status.Foreground = Brushes.Firebrick;
+                status.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
                 status.Text = $"打开失败：{Explain(ex)}";
             }
         }
@@ -252,15 +252,15 @@ public partial class MainWindow : Window
             var candidate = result.Candidates[index];
             var coverage = candidate.SourceDurationUs <= 0 ? 0 : Math.Min(1, candidate.MatchedUs / (double)candidate.SourceDurationUs);
             var status = candidate.Status switch { "complete" => "完整匹配", "partial" => "部分匹配", _ => "待确认" };
-            var tail = candidate.TailMatched ? "曲尾有证据" : "曲尾无证据";
+            var tail = candidate.TailMatched ? "结尾匹配" : "结尾未匹配";
             var algorithms = string.Join(" / ", candidate.Algorithms.Select(value => value == "fingerprint" ? "峰值指纹" : "分频带"));
             var difference = candidate.EarlyLateDifferenceUs is long us ? $"{us / 1000.0:+0.##;-0.##;0} ms" : "—";
             var body = new StackPanel();
-            body.Children.Add(new TextBlock { Text = $"#{index + 1}  {Timing.Format(candidate.VideoStartUs)} · {status} · 排序分 {candidate.Score:F2}", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            body.Children.Add(new TextBlock { Text = $"#{index + 1}  {Timing.Format(candidate.VideoStartUs)} · {status} · 匹配度 {candidate.Score:F2}", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
             body.Children.Add(new TextBlock { Text = $"覆盖 {coverage:P0} ({Timing.Format(candidate.MatchedUs, false)} / {Timing.Format(candidate.SourceDurationUs, false)})\n{tail} · 前后差 {difference} · {algorithms}", TextWrapping = TextWrapping.Wrap });
             body.Children.Add(new CoverageStrip { Height = 6, Margin = new Thickness(0, 5, 0, 3), Range = result.SourceRange, Segments = candidate.SourceCoverage });
             if (!candidate.FitsVideo)
-                body.Children.Add(new TextBlock { Text = "音源超出录像范围，请调整落点或缩短选区。", Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap });
+                body.Children.Add(new TextBlock { Text = "⚠ 音源超出录像范围，请调整落点或缩短选区。", TextWrapping = TextWrapping.Wrap });
             var button = new Button { Content = body, Tag = candidate, HorizontalContentAlignment = HorizontalAlignment.Stretch, ToolTip = "选择并跳转到此候选" };
             button.Click += (_, _) => PickCandidate(candidate);
             Candidates.Children.Add(button);

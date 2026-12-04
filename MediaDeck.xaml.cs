@@ -218,7 +218,7 @@ public partial class MediaDeck : UserControl
     {
         muted = !muted;
         if (player is not null) player.Mute = previewing || muted;
-        MuteButton.Content = muted ? "取消静音" : "静音";
+        MuteButton.Content = muted ? "\uE74F" : "\uE767";
     }
 
     private void ChangeVolume(object sender, RoutedPropertyChangedEventArgs<double> e)
