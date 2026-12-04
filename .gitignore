@@ -1,0 +1,17 @@
+# Build and publish output
+bin/
+obj/
+publish/
+
+# Visual Studio and IDE user state
+.vs/
+.idea/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Test results and local diagnostics
+TestResults/
+*.log
