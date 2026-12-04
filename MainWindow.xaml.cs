@@ -26,7 +26,6 @@ public partial class MainWindow : Window
     private readonly Stopwatch previewSync = new();
     private (string Checkpoint, long Start, long Duration)? lastPreview;
     private string? exportedPath;
-    private string page = "import";
     private int zoom;
     private bool ready, updating, enteredAlignment, closing, canClose;
 
@@ -54,33 +53,18 @@ public partial class MainWindow : Window
         Refresh();
     }
 
-    private void SetPage(string target)
+    private void MonitorChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (target == "align" && !model.HasMedia || target == "export" && !model.Fits && export is null) return;
-        if (page == target) return;
-        page = target;
-        if (target != "align")
+        if (!ready || e.OriginalSource != MonitorTabs) return;
+        var showSource = SourceMonitor.IsSelected;
+        if (showSource)
         {
             StopPreview();
             VideoDeck.Pause();
-            SourceDeck.Pause();
         }
-        ImportPage.Visibility = Visible(target == "import");
-        AlignPage.Visibility = Visible(target == "align");
-        ExportPage.Visibility = Visible(target == "export");
-        PageScroll.ScrollToTop();
-        Refresh();
-    }
-
-    private void GoToStep(object sender, RoutedEventArgs e) => SetPage(ReadTag(sender));
-
-    private void AlignmentTabChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!ready || e.OriginalSource != AlignmentTabs) return;
-        var showSource = AlignmentTabs.SelectedIndex == 0;
-        SourcePlayerPanel.Visibility = Visible(showSource);
-        if (!showSource) SourceDeck.Pause();
-        PageScroll.ScrollToTop();
+        else SourceDeck.Pause();
+        VideoMonitorPanel.Visibility = Visible(!showSource);
+        SourceMonitorPanel.Visibility = Visible(showSource);
     }
 
     private void ChooseMedia(object sender, RoutedEventArgs e)
@@ -161,11 +145,11 @@ public partial class MainWindow : Window
         {
             if (videoLoad == request) videoLoad = null;
             if (sourceLoad == request) sourceLoad = null;
-            if (!closing && model.HasMedia && videoLoad is null && sourceLoad is null && !enteredAlignment && page == "import")
+            if (!closing && model.HasMedia && videoLoad is null && sourceLoad is null && !enteredAlignment && MediaTab.IsSelected)
             {
                 enteredAlignment = true;
-                AlignmentTabs.SelectedIndex = 0;
-                SetPage("align");
+                Refresh();
+                Inspector.SelectedItem = RangeTab;
             }
             UpdateTuneInputs();
             Refresh();
@@ -230,8 +214,8 @@ public partial class MainWindow : Window
             model.AnalysisProgress = 100;
             model.AnalysisStatus = $"分析完成 · {result.Candidates.Length} 个候选";
             RebuildCandidates();
-            AlignmentTabs.SelectedItem = TuneTab;
-            if (page == "align" && model.Candidate is { } candidate) SeekVideo(candidate.VideoStartUs);
+            Inspector.SelectedItem = TuneTab;
+            if (model.Candidate is { } candidate) SeekVideo(candidate.VideoStartUs);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception ex)
@@ -262,7 +246,6 @@ public partial class MainWindow : Window
         var result = model.Analysis;
         Diagnostic.Text = result?.Diagnostic ?? (result is null ? "尚无分析结果，可直接手动定位。" : result.Candidates.Length == 0
             ? "没有可信候选。请检查素材、调整搜索范围，或手动定位。" : "");
-        TuneTab.Header = result is { Candidates.Length: > 0 } ? $"2.2  选点 · 调音 · 试听 ({result.Candidates.Length})" : "2.2  选点 · 调音 · 试听";
         if (result is null) return;
         for (var index = 0; index < result.Candidates.Length; index++)
         {
@@ -298,7 +281,7 @@ public partial class MainWindow : Window
         model.Manual = false;
         model.OffsetUs = 0;
         MixChanged();
-        AlignmentTabs.SelectedItem = TuneTab;
+        Inspector.SelectedItem = TuneTab;
         SeekVideo(candidate.VideoStartUs);
     }
 
@@ -307,7 +290,11 @@ public partial class MainWindow : Window
         if (!model.Manual) SetManual(model.BaseStartUs is long start ? start + model.OffsetUs : model.ManualStartUs);
     }
 
-    private void ManualFromPlayhead(object sender, RoutedEventArgs e) => SetManual(VideoDeck.PositionUs);
+    private void ManualFromPlayhead(object sender, RoutedEventArgs e)
+    {
+        MonitorTabs.SelectedIndex = 0;
+        SetManual(VideoDeck.PositionUs);
+    }
 
     private void SetManual(long us)
     {
@@ -422,12 +409,12 @@ public partial class MainWindow : Window
         StopPreview(refresh: false);
         UpdateTuneInputs();
         UpdateCandidateSelection();
-        if (page == "export" && !model.Fits && export is null) SetPage("align");
         if (refresh) Refresh();
     }
 
     private void SeekVideo(long us)
     {
+        MonitorTabs.SelectedIndex = 0;
         StopPreview();
         VideoDeck.Seek(us);
         UpdateTimeline();
@@ -454,6 +441,7 @@ public partial class MainWindow : Window
 
     private async Task PlayPreviewAsync(MixSettings mix, (string Checkpoint, long Start, long Duration) recipe)
     {
+        MonitorTabs.SelectedIndex = 0;
         StopPreview(refresh: false);
         using var request = new CancellationTokenSource();
         preview = request;
@@ -567,7 +555,7 @@ public partial class MainWindow : Window
 
     private void Tick(object? sender, EventArgs e)
     {
-        if (page != "align") return;
+        if (model.Video is null && model.Source is null) return;
         if (previewAudio is { } audio && model.PreviewWindow is { } window)
         {
             var target = window.StartUs + Math.Max(0, audio.Time) * 1000;
@@ -579,8 +567,8 @@ public partial class MainWindow : Window
                 previewSync.Restart();
             }
         }
-        VideoDeck.UpdateClock();
-        if (SourcePlayerPanel.Visibility == Visibility.Visible) SourceDeck.UpdateClock();
+        if (SourceMonitor.IsSelected) SourceDeck.UpdateClock();
+        else VideoDeck.UpdateClock();
         if (Timeline.PlayheadUs != VideoDeck.PositionUs) UpdateTimeline();
     }
 
@@ -719,8 +707,16 @@ public partial class MainWindow : Window
         if (!ready || closing) return;
         model.Refresh();
         var hasMedia = model.HasMedia && videoLoad is null && sourceLoad is null;
-        AlignStep.IsEnabled = EnterAlignment.IsEnabled = hasMedia;
-        ExportStep.IsEnabled = model.Fits && hasMedia || export is not null;
+        RangeTab.IsEnabled = TuneTab.IsEnabled = model.HasMedia;
+        ExportTab.IsEnabled = model.Fits || export is not null || exportedPath is not null;
+        if (ExportTab.IsSelected && !ExportTab.IsEnabled) Inspector.SelectedItem = TuneTab;
+        VideoDeck.IsEnabled = ZoomTools.IsEnabled = model.Video is not null;
+        SourceMonitor.IsEnabled = model.Source is not null;
+        EmptyTimeline.Visibility = Visible(model.Video is null);
+        WorkspaceStatus.Text = videoLoad is not null || sourceLoad is not null ? "正在读取素材…"
+            : export is not null ? "正在导出成片…" : analysis is not null ? "正在分析选区…"
+            : preview is not null || previewAudio is not null ? model.PreviewStatus
+            : !model.HasMedia ? (model.Video is null ? "等待手元录像" : "等待内录音源") : "就绪";
         AnalyzeButton.IsEnabled = hasMedia && analysis is null;
         CancelAnalysisButton.IsEnabled = analysis is { IsCancellationRequested: false };
         PreviewActions.IsEnabled = hasMedia && model.Fits;
@@ -732,13 +728,9 @@ public partial class MainWindow : Window
         CancelExportButton.IsEnabled = export is { IsCancellationRequested: false };
         OpenFolderButton.IsEnabled = exportedPath is not null;
         PreviewVolumeLabel.Text = $"{PreviewVolume.Value:P0}";
-        ImportStep.Style = StepStyle("import");
-        AlignStep.Style = StepStyle("align");
-        ExportStep.Style = StepStyle("export");
         UpdateTimeline();
     }
 
-    private Style StepStyle(string step) => (Style)FindResource(step == page ? "Primary" : typeof(Button));
     private static string ReadTag(object sender) => (string)((FrameworkElement)sender).Tag;
     private static Visibility Visible(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 

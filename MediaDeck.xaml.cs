@@ -30,7 +30,6 @@ public partial class MediaDeck : UserControl
     public MediaDeck()
     {
         InitializeComponent();
-        SizeChanged += (_, e) => { if (e.WidthChanged) ResizeScreen(); };
         Picture.IsVisibleChanged += (_, _) => QueueVideoStart();
         Picture.Loaded += (_, _) => QueueVideoStart();
     }
@@ -253,12 +252,14 @@ public partial class MediaDeck : UserControl
         else UpdateClock();
     }
 
+    private void ViewportSizeChanged(object sender, SizeChangedEventArgs e) => ResizeScreen();
+
     private void ResizeScreen()
     {
-        if (ActualWidth <= 0) return;
-        var height = displayRatio > 0 ? Math.Min(ActualWidth / displayRatio, displayRatio < 1 ? 420 : 340) : 40;
+        var height = Viewport.ActualHeight;
+        if (displayRatio > 0) height = Math.Min(height, Viewport.ActualWidth / displayRatio);
         Screen.Height = height;
-        Screen.Width = displayRatio > 0 ? height * displayRatio : ActualWidth;
+        Screen.Width = displayRatio > 0 ? height * displayRatio : Viewport.ActualWidth;
     }
 
     private void BuildSteps(bool hasVideo)
