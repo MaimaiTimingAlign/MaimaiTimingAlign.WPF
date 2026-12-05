@@ -1,0 +1,69 @@
+<UserControl x:Class="MaimaiTimingAlign.WPF.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MaimaiTimingAlign.WPF">
+    <ScrollViewer Margin="0,0,-18,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,14,0">
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Heading}" Text="外观" />
+                    <Label Content="主题模式" Target="{Binding ElementName=ThemeSelector}" Padding="0,0,0,4" />
+                    <ComboBox x:Name="ThemeSelector" SelectedValuePath="Tag" HorizontalAlignment="Left" MinWidth="140" SelectionChanged="ThemeChanged">
+                        <ComboBoxItem Content="跟随系统" Tag="{x:Static local:DesktopTheme.System}" />
+                        <ComboBoxItem Content="浅色" Tag="{x:Static local:DesktopTheme.Light}" />
+                        <ComboBoxItem Content="深色" Tag="{x:Static local:DesktopTheme.Dark}" />
+                    </ComboBox>
+                    <TextBlock x:Name="ThemeSaveError" Style="{StaticResource Note}" Visibility="Collapsed"
+                               Foreground="{DynamicResource SystemFillColorCriticalBrush}" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Heading}" Text="导出" />
+                    <Label Content="默认输出目录" Target="{Binding ElementName=OutputDirectory}" Padding="0,0,0,4" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="浏览…" Click="BrowseDirectory" Tag="{Binding ElementName=OutputDirectory}" Margin="6,0,0,0" />
+                        <TextBox x:Name="OutputDirectory" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Note}" Text="留空则输出时选择" />
+
+                    <Label Content="文件名模板" Target="{Binding ElementName=NameTemplate}" Padding="0,8,0,4" />
+                    <TextBox x:Name="NameTemplate" />
+                    <TextBlock Style="{StaticResource Note}">可用占位符：<Run Text="{}{video}" /> 录像名、<Run Text="{}{source}" /> 音源名、<Run Text="{}{type}" /> 导出类型。自动补齐 .mp4 后缀。</TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Heading}" Text="FFmpeg" />
+                    <Label Content="工具目录" Target="{Binding ElementName=FfmpegDirectory}" Padding="0,0,0,4" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="浏览…" Click="BrowseDirectory" Tag="{Binding ElementName=FfmpegDirectory}" Margin="6,0,0,0" />
+                        <TextBox x:Name="FfmpegDirectory" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Note}" Text="请选择包含 ffmpeg.exe 和 ffprobe.exe 的目录。留空时优先使用内置，然后从 PATH 查找。" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <Button Content="保存导出与 FFmpeg 设置" Style="{DynamicResource Primary}" HorizontalAlignment="Left" Click="Save" />
+                    <TextBlock x:Name="SaveStatus" Style="{StaticResource Note}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Panel}" BorderThickness="0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Heading}" Text="关于" />
+                    <TextBlock Text="maimai Timing Align" />
+                    <TextBlock x:Name="WpfVersion" Style="{StaticResource Note}" />
+                    <TextBlock x:Name="CoreVersion" Style="{StaticResource Note}" />
+                    <TextBlock TextWrapping="Wrap">
+                        <Hyperlink NavigateUri="https://github.com/MaimaiTimingAlign/MaimaiTimingAlign.WPF" RequestNavigate="OpenProject">github.com/MaimaiTimingAlign/MaimaiTimingAlign</Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -19,7 +19,8 @@ public partial class MainWindow : Window
     private readonly WorkspaceViewModel model = new();
     private readonly HashSet<Task> pending = [];
     private readonly DispatcherTimer timer;
-    private readonly MediaProcessor processor;
+    private static App DesktopApp => (App)Application.Current;
+    private static MediaProcessor Processor => DesktopApp.Processor;
     private CancellationTokenSource? videoLoad, sourceLoad, analysis, preview, export;
     private MediaPlayer? previewAudio;
     private PreviewFile? previewFile;
@@ -31,7 +32,6 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
-        processor = ((App)Application.Current).Processor;
         InitializeComponent();
         DataContext = model;
         VideoRange.GetPlayhead = () => VideoDeck.PositionUs;
@@ -107,7 +107,7 @@ public partial class MainWindow : Window
         Refresh();
         try
         {
-            var media = await processor.OpenMediaAsync(path, request.Token);
+            var media = await Processor.OpenMediaAsync(path, request.Token);
             request.Token.ThrowIfCancellationRequested();
             if (isVideo && media.Info.VideoIndex is null)
                 throw new MediaException("该文件没有可播放的视频轨，封面图片不算视频轨。请选择手元录像。");
@@ -214,6 +214,7 @@ public partial class MainWindow : Window
                 model.AnalysisStatus = $"正在分析… {value}%";
                 model.Refresh();
             });
+            var processor = Processor;
             var result = await Task.Run(() => processor.AnalyzeAsync(settings, progress.Report, request.Token), request.Token);
             if (analysis != request || request.IsCancellationRequested) return;
             model.Analysis = result;
@@ -486,7 +487,7 @@ public partial class MainWindow : Window
         {
             await VideoDeck.WaitUntilReadyAsync(request.Token);
             VideoDeck.Seek(recipe.Start);
-            file = await processor.CreatePreviewAsync(mix, recipe.Checkpoint == "late" ? "late" : "early", recipe.Start, recipe.Duration, request.Token);
+            file = await Processor.CreatePreviewAsync(mix, recipe.Checkpoint == "late" ? "late" : "early", recipe.Start, recipe.Duration, request.Token);
             request.Token.ThrowIfCancellationRequested();
 
             var engine = ((App)Application.Current).PlaybackEngine;
@@ -612,14 +613,7 @@ public partial class MainWindow : Window
     private void Export(object sender, RoutedEventArgs e)
     {
         if (!model.Confirmed || export is not null || model.Mix is not { } mix) return;
-        var dialog = new SaveFileDialog
-        {
-            Title = "导出混音录像",
-            Filter = "MP4 视频|*.mp4",
-            DefaultExt = ".mp4",
-            FileName = Path.GetFileNameWithoutExtension(mix.Video.Info.Name) + "-aligned.mp4",
-            OverwritePrompt = false
-        };
+        var dialog = CreateExportDialog(mix, "aligned", "导出混音录像");
         if (dialog.ShowDialog(this) != true) return;
         var target = dialog.FileName;
         if (!Path.GetExtension(target).Equals(".mp4", StringComparison.OrdinalIgnoreCase))
@@ -632,6 +626,21 @@ public partial class MainWindow : Window
         if (overwrite && MessageBox.Show(this, $"要覆盖已有文件吗？\n{target}", "确认覆盖", MessageBoxButton.YesNo,
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         if (model.Confirmed && model.Mix == mix) Track(ExportAsync(mix, target, overwrite));
+    }
+
+    private static SaveFileDialog CreateExportDialog(MixSettings mix, string type, string title)
+    {
+        var settings = DesktopApp.Settings;
+        var dialog = new SaveFileDialog
+        {
+            Title = title,
+            Filter = "MP4 视频|*.mp4",
+            DefaultExt = ".mp4",
+            FileName = settings.FormatFileName(mix.Video.Info.Name, mix.Source.Info.Name, type),
+            OverwritePrompt = false
+        };
+        if (Directory.Exists(settings.OutputDirectory)) dialog.InitialDirectory = settings.OutputDirectory;
+        return dialog;
     }
 
     private async Task ExportAsync(MixSettings mix, string target, bool overwrite)
@@ -652,7 +661,7 @@ public partial class MainWindow : Window
                 model.ExportStatus = $"正在导出… {value}%\n{target}";
                 model.Refresh();
             });
-            await processor.ExportAsync(mix, target, progress.Report, overwrite, request.Token);
+            await Processor.ExportAsync(mix, target, progress.Report, overwrite, request.Token);
             exportedPath = target;
             if (EditList.Items.Count == 0) FinishDraftExport(version);
             model.ExportProgress = 100;
@@ -779,7 +788,7 @@ public partial class MainWindow : Window
 
     private static string Explain(Exception ex)
     {
-        if (ex.Message.StartsWith("Cannot start", StringComparison.Ordinal)) return "无法启动 FFmpeg 或 ffprobe，请检查程序目录下的 ffmpeg 文件夹。";
+        if (ex.Message.StartsWith("Cannot start", StringComparison.Ordinal)) return "无法启动 FFmpeg 或 ffprobe，请检查设置中的 FFmpeg 工具目录、随附的工具或系统 PATH。";
         if (ex.Message == "Media has no audio track to analyze.") return "素材缺少可分析音轨。";
         if (ex.Message == "Audio track contains no decodable samples.") return "素材音轨没有可解码的音频。";
         if (ex.Message == "Export cannot replace an input file.") return "导出路径不能覆盖任一输入素材。";

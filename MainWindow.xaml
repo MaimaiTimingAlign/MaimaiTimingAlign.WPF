@@ -15,20 +15,23 @@
     </Window.Resources>
     <DockPanel>
         <TextBlock x:Name="WorkspaceStatus" DockPanel.Dock="Bottom" Style="{StaticResource Note}" Margin="16,4" FontSize="12" />
-        <Grid>
-            <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <Grid Grid.IsSharedSizeScope="True">
+            <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" SharedSizeGroup="TimelineHeight" /></Grid.RowDefinitions>
             <Grid.ColumnDefinitions><ColumnDefinition Width="5*" MinWidth="398" /><ColumnDefinition Width="8" /><ColumnDefinition Width="7*" MinWidth="390" /></Grid.ColumnDefinitions>
-            <TabControl x:Name="Inspector" TabStripPlacement="Left" ItemContainerStyle="{StaticResource NavigationItem}" SelectionChanged="InspectorChanged">
+            <TabControl x:Name="Inspector" Grid.RowSpan="2" TabStripPlacement="Left" ItemContainerStyle="{StaticResource NavigationItem}" SelectionChanged="InspectorChanged">
                 <TabControl.Template>
                     <ControlTemplate TargetType="TabControl">
                         <DockPanel>
-                            <TabPanel DockPanel.Dock="Left" IsItemsHost="True" Margin="2,14,8,0" KeyboardNavigation.TabNavigation="Once" />
-                            <Border Background="{DynamicResource LayerFillColorDefaultBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12,18,4" Margin="0,8,0,0">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" FontSize="24" FontWeight="SemiBold" Margin="4,0,0,6" Text="{Binding SelectedItem.Header, RelativeSource={RelativeSource TemplatedParent}}" />
-                                    <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
-                                </DockPanel>
-                            </Border>
+                            <DockPanel DockPanel.Dock="Left" IsItemsHost="True" LastChildFill="False" Margin="2,14,8,0" KeyboardNavigation.TabNavigation="Once" />
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" SharedSizeGroup="TimelineHeight" /></Grid.RowDefinitions>
+                                <Border Background="{DynamicResource LayerFillColorDefaultBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12,18,4" Margin="0,8,0,0">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Top" FontSize="24" FontWeight="SemiBold" Margin="4,0,0,6" Text="{Binding SelectedItem.Header, RelativeSource={RelativeSource TemplatedParent}}" />
+                                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
                         </DockPanel>
                     </ControlTemplate>
                 </TabControl.Template>
@@ -213,6 +216,9 @@
                             </StackPanel>
                         </Border>
                     </ScrollViewer>
+                </TabItem>
+                <TabItem Header="设置" Tag="&#xE713;" DockPanel.Dock="Bottom">
+                    <local:SettingsPage />
                 </TabItem>
             </TabControl>
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ToolTip="调整面板宽度" />

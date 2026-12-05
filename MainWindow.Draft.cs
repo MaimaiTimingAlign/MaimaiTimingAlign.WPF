@@ -121,6 +121,7 @@ public partial class MainWindow
     private async Task RestoreDraftAsync(Draft draft, CancellationToken token)
     {
         var work = draft.Work;
+        var processor = Processor;
         var files = new Dictionary<string, LocalMedia>(StringComparer.OrdinalIgnoreCase);
         async Task<LocalMedia> Resolve(string path)
         {

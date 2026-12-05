@@ -10,6 +10,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
         </Style>
         <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="16" />
             <Setter Property="Margin" Value="0,0,0,6" />
@@ -20,15 +21,19 @@
             <Setter Property="Margin" Value="0,4" />
         </Style>
         <Style x:Key="NavigationItem" TargetType="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="Margin" Value="2,2" />
+            <Setter Property="DockPanel.Dock" Value="Top" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
                         <Grid Height="64" Width="68" Background="Transparent">
                             <Border x:Name="Fill" CornerRadius="4" />
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock HorizontalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Text="{TemplateBinding Tag}" />
-                                <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" Margin="0,4,0,0" TextElement.FontSize="12" />
+                                <TextBlock HorizontalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                                           Foreground="{TemplateBinding Foreground}" Text="{TemplateBinding Tag}" />
+                                <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" Margin="0,4,0,0"
+                                                  TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontSize="12" />
                             </StackPanel>
                             <Border x:Name="Indicator" HorizontalAlignment="Left" VerticalAlignment="Center" Width="3" Height="20" CornerRadius="2" Visibility="Collapsed" Background="{DynamicResource AccentFillColorDefaultBrush}" />
                         </Grid>

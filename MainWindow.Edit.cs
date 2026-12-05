@@ -3,7 +3,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using MaimaiTimingAlign.Core;
-using Microsoft.Win32;
 
 namespace MaimaiTimingAlign.WPF;
 
@@ -118,6 +117,7 @@ public partial class MainWindow
             {
                 if (editJob == request) EditStatus.Text = $"正在载入完整混音… {value}%";
             });
+            var processor = Processor;
             await processor.ExportAsync(mix, path, progress.Report, token: request.Token);
             var product = await processor.OpenMediaAsync(path, request.Token);
             request.Token.ThrowIfCancellationRequested();
@@ -180,7 +180,8 @@ public partial class MainWindow
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.preview.mp4");
         try
         {
-            await RenderMarkedEditAsync(product, mix, path, false, request.Token);
+            var processor = Processor;
+            await RenderMarkedEditAsync(processor, product, mix, path, false, request.Token);
             var media = await processor.OpenMediaAsync(path, request.Token);
             request.Token.ThrowIfCancellationRequested();
             EditDeck.Pause();
@@ -198,7 +199,7 @@ public partial class MainWindow
         }
     }
 
-    private Task RenderMarkedEditAsync(LocalMedia product, MixSettings mix, string target, bool overwrite, CancellationToken token)
+    private Task RenderMarkedEditAsync(MediaProcessor processor, LocalMedia product, MixSettings mix, string target, bool overwrite, CancellationToken token)
     {
         var marks = EditList.Items.Cast<EditMark>().ToList();
         return processor.ExportEditAsync(product, mix, marks.Where(m => m.Cut).Select(m => m.Range).ToArray(),
@@ -225,8 +226,7 @@ public partial class MainWindow
     private void SaveEdit(object sender, RoutedEventArgs e)
     {
         if (editProduct is null || editMix is null || editJob is not null) return;
-        var dialog = new SaveFileDialog { Filter = "MP4 视频|*.mp4", DefaultExt = ".mp4", OverwritePrompt = false,
-            FileName = Path.GetFileNameWithoutExtension(editMix.Video.Info.Name) + "-edited.mp4" };
+        var dialog = CreateExportDialog(editMix, "edited", "导出剪辑 MP4");
         if (dialog.ShowDialog(this) != true) return;
         if (!Path.GetExtension(dialog.FileName).Equals(".mp4", StringComparison.OrdinalIgnoreCase))
         { EditStatus.Text = "请选择扩展名为 .mp4 的输出文件。"; return; }
@@ -245,7 +245,7 @@ public partial class MainWindow
         UpdateEditControls();
         try
         {
-            await RenderMarkedEditAsync(product, mix, target, overwrite, request.Token);
+            await RenderMarkedEditAsync(Processor, product, mix, target, overwrite, request.Token);
             EditStatus.Text = $"剪辑已导出\n{target}";
             if (model.Mix == mix) FinishDraftExport(version);
         }
