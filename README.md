@@ -85,9 +85,13 @@ dotnet run
 产物默认输出到 `bin/publish/win-x64/`，同时会打好一个同名的 `.zip` 压缩包，并自动生成 FFmpeg 版本来源说明 `ffmpeg/SOURCE.txt`。
 
 #### 2. 构建 MSI 安装包（`build-installer.ps1`）
-安装包工程位于 `installer/installer.wixproj`（基于 WiX Toolset v7），脚本会自动执行自包含发布并打包为 `.msi`：
+安装包工程位于 `installer/installer.wixproj`（基于 WiX Toolset v7）。运行脚本会在 `bin/installer/` 下生成两个 x64 安装包：
 
 ```powershell
 .\build-installer.ps1 -FfmpegDirectory "C:\tools\ffmpeg-release" -Version "1.0.1"
 ```
-生成的安装包位于 `bin/installer/maimai-timing-align-<Version>-x64.msi`。
+
+- `maimai-timing-align-<Version>-x64.msi` 是完整版，包含 .NET 运行时、FFmpeg 和 ffprobe。
+- `maimai-timing-align-<Version>-x64-lite.msi` 是精简版。目标电脑需要安装 .NET 9 Desktop Runtime（x64），并把 `ffmpeg.exe` 和 `ffprobe.exe` 加入 `PATH`，或在软件设置中指定工具目录。
+
+两个安装包对应同一个应用，可以直接安装同版本的另一种包来切换。

@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="maimai Timing Align"
-           Manufacturer="maimai Timing Align"
+  <?define AppDisplayName = "Maimai Timing Align" ?>
+  <Package Name="$(AppDisplayName)"
+           Manufacturer="$(AppDisplayName)"
            Version="$(AppVersion)"
            UpgradeCode="DD8FC28D-B24F-4F1A-8B74-9183CC356A65"
            Scope="perMachine">
-    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" />
+    <Icon Id="ApplicationIcon.exe" SourceFile="$(PublishDir)\MaimaiTimingAlign.WPF.exe" />
+    <Property Id="ARPPRODUCTICON" Value="ApplicationIcon.exe" />
 
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <UIRef Id="WixUI_ErrorProgressText" />
@@ -21,7 +25,7 @@
       <Directory Id="INSTALLFOLDER" Name="maimai Timing Align" />
     </StandardDirectory>
 
-    <Feature Id="Application" Title="maimai Timing Align">
+    <Feature Id="Application" Title="$(AppDisplayName)">
       <ComponentGroupRef Id="ApplicationFiles" />
     </Feature>
   </Package>
@@ -30,7 +34,7 @@
     <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
       <Component Id="DesktopApplication">
         <File Id="ApplicationExe" Source="$(PublishDir)\MaimaiTimingAlign.WPF.exe" KeyPath="yes">
-          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="maimai Timing Align" WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="$(AppDisplayName)" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="ApplicationIcon.exe" />
         </File>
       </Component>
       <Files Include="$(PublishDir)\**">
