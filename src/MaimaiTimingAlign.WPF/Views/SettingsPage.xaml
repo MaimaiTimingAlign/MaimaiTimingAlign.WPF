@@ -53,6 +53,27 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource Panel}">
+                <StackPanel Loaded="LoadCatalogInfo">
+                    <TextBlock Style="{StaticResource Heading}" Text="谱面元数据" />
+                    <TextBlock x:Name="CatalogSummary" Style="{StaticResource Note}" />
+                    <TextBlock x:Name="CatalogVersion" Style="{StaticResource Note}" />
+                    <TextBlock x:Name="CatalogCheckedAt" Style="{StaticResource Note}" />
+                    <Label Content="元数据缓存文件" Target="{Binding ElementName=CatalogPath}" Padding="0,4" />
+                    <TextBox x:Name="CatalogPath" IsReadOnly="True" Margin="0,0,0,4" />
+                    <WrapPanel>
+                        <Button x:Name="UpdateCatalogButton" Content="检查更新" Click="UpdateCatalog" IsEnabled="False" />
+                        <Button x:Name="ClearCatalogButton" Content="清除目录缓存…" Click="ClearCatalog" IsEnabled="False" />
+                    </WrapPanel>
+                    <TextBlock x:Name="CatalogStatus" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite" />
+                    <Label Content="视频下载目录" Target="{Binding ElementName=ChartVideoPath}" Padding="0,8,0,4" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="打开文件夹" Click="OpenChartVideoFolder" Margin="6,0,0,0" />
+                        <TextBox x:Name="ChartVideoPath" IsReadOnly="True" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource Panel}" BorderThickness="0">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Heading}" Text="关于" />

@@ -1,0 +1,45 @@
+<Window x:Class="MaimaiTimingAlign.WPF.ChartAudioWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="按谱面导入音源" Width="780" Height="575" MinWidth="620" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True"
+        Background="{DynamicResource ApplicationBackgroundBrush}" FontFamily="Segoe UI Variable Text, Microsoft YaHei UI"
+        FontSize="14" Loaded="LoadCatalog" Closing="OnClosing">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,10">
+            <Label DockPanel.Dock="Left" Target="{Binding ElementName=Search}" Content="搜歌曲" VerticalAlignment="Center" />
+            <TextBox x:Name="Search" AutomationProperties.Name="搜索歌曲" TextChanged="SearchChanged"
+                     ToolTip="支持曲名、别名、读音和曲师" IsEnabled="False" />
+        </DockPanel>
+        <DataGrid x:Name="Results" Grid.Row="1" IsReadOnly="True" AutoGenerateColumns="False"
+                  CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
+                  EnableRowVirtualization="True" SelectionMode="Single" SelectionUnit="FullRow"
+                  HeadersVisibility="Column" SelectionChanged="SelectionChanged" AutomationProperties.Name="谱面搜索结果">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="曲名" Binding="{Binding Title}" Width="2*" MinWidth="110" />
+                <DataGridTextColumn Header="曲师" Binding="{Binding Artist}" Width="*" MinWidth="74" />
+                <DataGridTextColumn Header="类型" Binding="{Binding Type}" Width="58" />
+                <DataGridTextColumn Header="难度" Binding="{Binding Difficulty}" Width="92" />
+                <DataGridTextColumn Header="等级" Binding="{Binding Level}" Width="54" />
+                <DataGridTextColumn Header="音源" Binding="{Binding Availability}" Width="112" />
+            </DataGrid.Columns>
+        </DataGrid>
+        <StackPanel Grid.Row="2" Margin="0,8,0,0">
+            <TextBlock x:Name="Summary" Style="{StaticResource Note}" />
+            <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <ProgressBar x:Name="DownloadProgress" Height="5" Margin="0,6,0,0" Visibility="Collapsed" />
+        </StackPanel>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="Retry" Content="重试" Click="LoadCatalog" Visibility="Collapsed" Margin="0,0,8,0" />
+            <Button x:Name="Import" Content="下载视频并导入" Click="Download" IsEnabled="False"
+                    Style="{StaticResource AccentButtonStyle}" Margin="0,0,8,0" />
+            <Button x:Name="Cancel" Content="关闭" Click="CancelOrClose" />
+        </StackPanel>
+    </Grid>
+</Window>

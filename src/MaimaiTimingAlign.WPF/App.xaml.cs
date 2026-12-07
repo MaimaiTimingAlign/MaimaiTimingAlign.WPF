@@ -1,6 +1,8 @@
 ﻿using System.IO;
+using System.Net.Http;
 using System.Windows;
 using MaimaiTimingAlign.Core;
+using MaimaiTimingAlign.Features.ChartAudio;
 
 namespace MaimaiTimingAlign.WPF;
 
@@ -9,6 +11,16 @@ namespace MaimaiTimingAlign.WPF;
 /// </summary>
 public partial class App : Application
 {
+    private static readonly string ChartAudioDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "MaimaiTimingAlign", "ChartAudio");
+    private static readonly HttpClient ChartAudioClient = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+    {
+        Timeout = Timeout.InfiniteTimeSpan,
+        MaxResponseContentBufferSize = 32 * 1024 * 1024
+    };
+
+    internal ChartCatalog ChartCatalog { get; } = new(ChartAudioClient, ChartAudioDirectory);
+    internal BilibiliVideo ChartVideo { get; } = new(ChartAudioClient, Path.Combine(ChartAudioDirectory, "Videos"));
     internal DesktopSettings Settings { get; private set; } = new();
     internal MediaProcessor Processor { get; private set; } = null!;
     private LibVLCSharp.Shared.LibVLC? playbackEngine;

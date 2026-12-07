@@ -95,7 +95,14 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private async Task OpenMediaAsync(bool isVideo, string path)
+    private void ChooseChartAudio(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ChartAudioWindow { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.DownloadedPath is { } path)
+            Track(OpenMediaAsync(false, path, showSourceMonitor: true));
+    }
+
+    private async Task OpenMediaAsync(bool isVideo, string path, bool showSourceMonitor = false)
     {
         if (closing) return;
         var status = isVideo ? VideoImportStatus : SourceImportStatus;
@@ -111,10 +118,17 @@ public partial class MainWindow : Window
             request.Token.ThrowIfCancellationRequested();
             if (isVideo && media.Info.VideoIndex is null)
                 throw new MediaException("该文件没有可播放的视频轨，封面图片不算视频轨。请选择手元录像。");
+            if (showSourceMonitor && media.Info.VideoIndex is null)
+                throw new MediaException("下载的音源没有可播放的视频轨。");
             await FinishPreviousEditAsync(request.Token);
             InvalidateAnalysis(refresh: false);
             ShowMedia(isVideo, media, new());
             ClearEditWorkspace();
+            if (showSourceMonitor)
+            {
+                SourceMonitor.IsEnabled = true;
+                MonitorTabs.SelectedItem = SourceMonitor;
+            }
             if (draftTimer.IsEnabled) SaveDraft();
             status.Text = "";
         }

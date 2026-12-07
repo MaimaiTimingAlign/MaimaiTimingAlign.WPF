@@ -48,7 +48,10 @@
                         <Border Style="{StaticResource Panel}" AllowDrop="True" Tag="source" DragOver="DragMedia" Drop="DropMedia">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Heading}" Text="音源视频 / 纯音频" />
-                                <Button x:Name="ImportSourceButton" AutomationProperties.Name="打开音源" HorizontalAlignment="Left" Content="打开音源…" Tag="source" Click="ChooseMedia" />
+                                <WrapPanel>
+                                    <Button x:Name="ImportSourceButton" AutomationProperties.Name="打开音源" Content="打开音源…" Tag="source" Click="ChooseMedia" />
+                                    <Button Content="按谱面导入…" Click="ChooseChartAudio" />
+                                </WrapPanel>
                                 <TextBlock x:Name="SourceInfo" Style="{StaticResource Note}" Text="选择或拖入一份铺面确认音源" />
                                 <TextBlock x:Name="SourceImportStatus" TextWrapping="Wrap" />
                             </StackPanel>

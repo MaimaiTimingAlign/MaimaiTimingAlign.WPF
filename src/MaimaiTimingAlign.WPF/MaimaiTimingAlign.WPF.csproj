@@ -8,7 +8,7 @@
         <UseWPF>true</UseWPF>
         <ApplicationIcon>Assets/audio-lines.ico</ApplicationIcon>
         <RootNamespace>MaimaiTimingAlign.WPF</RootNamespace>
-        <Version>1.1.2</Version>
+        <Version>1.1.3</Version>
     </PropertyGroup>
 
     <ItemGroup>
