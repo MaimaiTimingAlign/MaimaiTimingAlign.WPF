@@ -6,7 +6,7 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <UseWPF>true</UseWPF>
-        <ApplicationIcon>audio-lines.ico</ApplicationIcon>
+        <ApplicationIcon>Assets/audio-lines.ico</ApplicationIcon>
         <RootNamespace>MaimaiTimingAlign.WPF</RootNamespace>
         <Version>1.1.2</Version>
     </PropertyGroup>
@@ -14,7 +14,7 @@
     <ItemGroup>
         <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />
         <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
-        <ProjectReference Include="../backend/src/MaimaiTimingAlign.Core/MaimaiTimingAlign.Core.csproj" />
+        <ProjectReference Include="../../../backend/src/MaimaiTimingAlign.Core/MaimaiTimingAlign.Core.csproj" />
     </ItemGroup>
 
 </Project>

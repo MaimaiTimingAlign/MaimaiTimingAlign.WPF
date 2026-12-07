@@ -27,7 +27,7 @@ if (!$SkipFfmpeg) {
     }
 }
 
-$project = Join-Path $PSScriptRoot 'MaimaiTimingAlign.WPF.csproj'
+$project = Join-Path $PSScriptRoot 'src/MaimaiTimingAlign.WPF/MaimaiTimingAlign.WPF.csproj'
 $includeRuntime = $SelfContained.IsPresent.ToString().ToLowerInvariant()
 dotnet publish $project -c Release -r $Runtime --self-contained $includeRuntime -o $OutputDirectory
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }

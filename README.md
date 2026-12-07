@@ -45,9 +45,9 @@
 - **FFmpeg 与 ffprobe**：本地调试时，程序会优先查找编译输出目录旁 `ffmpeg/ffmpeg.exe` 和 `ffmpeg/ffprobe.exe`，找不到再去系统 `PATH` 里找。确保至少有一处可用。
 
 ### 源码依赖说明
-`MaimaiTimingAlign.WPF.csproj` 通过相对路径引用了核心库：
+`src/MaimaiTimingAlign.WPF/MaimaiTimingAlign.WPF.csproj` 通过相对路径引用了核心库：
 ```xml
-<ProjectReference Include="../backend/src/MaimaiTimingAlign.Core/MaimaiTimingAlign.Core.csproj" />
+<ProjectReference Include="../../../backend/src/MaimaiTimingAlign.Core/MaimaiTimingAlign.Core.csproj" />
 ```
 - **如果你是从主仓库完整克隆的**：目录结构已经对齐，直接编译运行即可。
 - **如果你是单独克隆本仓库的**：需要把 `backend` 仓库放在同级目录结构下（即 `../backend/src/MaimaiTimingAlign.Core/`），或者手动修改 `.csproj` 中的引用路径。
@@ -55,20 +55,19 @@
 ### 本地运行与调试
 在 `wpf` 目录下执行：
 ```powershell
-dotnet run
+dotnet run --project src/MaimaiTimingAlign.WPF
 ```
 或者在主仓库根目录直接用 Visual Studio / JetBrains Rider 打开 `MaimaiTimingAlign.sln`，将 `MaimaiTimingAlign.WPF` 设为启动项目。
 
 ### 代码结构速览
-整个项目没有复杂的框架套壳，逻辑集中且直观：
-- `MainWindow.xaml` / `MainWindow.xaml.cs`：主窗口布局、素材导入、分析调度、试听与基础导出
-- `MainWindow.Edit.cs`：混音后的轻度剪辑台逻辑（裁段、禁音、预览、剪辑导出）
-- `MainWindow.Draft.cs`：多窗口草稿锁与自动保存/恢复
-- `WorkspaceViewModel.cs`：当前工作区状态、混音区间与增益计算
-- `MediaDeck.xaml(.cs)`：基于 LibVLCSharp 的音视频播放器控件
-- `RangeEditor.xaml(.cs)`：起止时间区间编辑控件
-- `RecordingTimeline.cs`：底部时间线绘制、缩放、拖拽跳转与候选点展示
-- `Timing.cs`：微秒级时间戳的解析与格式化
+源码位于 `src/MaimaiTimingAlign.WPF/`。
+
+- `Views/` 包含主窗口、剪辑台、草稿保存与恢复以及设置页。
+- `Controls/` 包含 LibVLC 播放器、区间编辑器和录像时间线。
+- `ViewModels/WorkspaceViewModel.cs` 管理工作区状态、混音区间与增益计算。
+- `Settings/DesktopSettings.cs` 负责桌面端设置的读写。
+- `Utilities/Timing.cs` 负责微秒级时间戳的解析与格式化。
+- `Assets/` 存放应用图标及其 SVG 源文件。
 
 ### 打包发布与制作安装包
 
