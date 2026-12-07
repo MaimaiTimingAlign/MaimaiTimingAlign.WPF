@@ -1,11 +1,18 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $FfmpegDirectory,
-    [ValidatePattern('^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,5}$')]
-    [string] $Version = '1.0.0'
+    [ValidateNotNullOrEmpty()] [string] $Version
 )
 
 $ErrorActionPreference = 'Stop'
+if (!$PSBoundParameters.ContainsKey('Version')) {
+    $project = Join-Path $PSScriptRoot 'src/MaimaiTimingAlign.WPF/MaimaiTimingAlign.WPF.csproj'
+    $Version = & dotnet msbuild $project -nologo -p:Configuration=Release -getProperty:Version
+    if ($LASTEXITCODE -ne 0) { throw "Reading the WPF project version failed ($LASTEXITCODE)." }
+}
+if ($Version -notmatch '\A[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,5}\z') {
+    throw "Invalid MSI version '$Version'. Expected major.minor.build."
+}
 $msiVersion = [version] $Version
 if ($msiVersion.Major -gt 255 -or $msiVersion.Minor -gt 255 -or $msiVersion.Build -gt 65535) {
     throw 'MSI version must fit major.minor.build (255.255.65535 maximum).'
@@ -36,6 +43,9 @@ try {
         $publishOptions = $variant.PublishOptions
 
         Write-Host "Publishing $($variant.Name)..."
+        if ($PSBoundParameters.ContainsKey('Version')) {
+            $publishOptions.Version = $msiVersion.ToString()
+        }
         & $publishScript -Runtime win-x64 -OutputDirectory $publishDirectory -SkipArchive @publishOptions
 
         Write-Host "Building $($variant.Name).msi..."

@@ -5,7 +5,8 @@ param(
     [ValidateSet('win-x64', 'win-arm64')] [string] $Runtime = 'win-x64',
     [string] $OutputDirectory,
     [switch] $SelfContained,
-    [switch] $SkipArchive
+    [switch] $SkipArchive,
+    [ValidateNotNullOrEmpty()] [string] $Version
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,7 +30,11 @@ if (!$SkipFfmpeg) {
 
 $project = Join-Path $PSScriptRoot 'src/MaimaiTimingAlign.WPF/MaimaiTimingAlign.WPF.csproj'
 $includeRuntime = $SelfContained.IsPresent.ToString().ToLowerInvariant()
-dotnet publish $project -c Release -r $Runtime --self-contained $includeRuntime -o $OutputDirectory
+$publishArguments = @($project, '-c', 'Release', '-r', $Runtime, '--self-contained', $includeRuntime, '-o', $OutputDirectory)
+if ($PSBoundParameters.ContainsKey('Version')) {
+    $publishArguments += "-p:Version=$Version"
+}
+dotnet publish @publishArguments
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }
 
 if (!$SkipFfmpeg) {

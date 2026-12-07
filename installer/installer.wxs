@@ -22,7 +22,7 @@
     </UI>
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="maimai Timing Align" />
+      <Directory Id="INSTALLFOLDER" Name="MaimaiTimingAlign" />
     </StandardDirectory>
 
     <Feature Id="Application" Title="$(AppDisplayName)">

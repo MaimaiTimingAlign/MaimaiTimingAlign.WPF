@@ -87,8 +87,10 @@ dotnet run --project src/MaimaiTimingAlign.WPF
 安装包工程位于 `installer/installer.wixproj`（基于 WiX Toolset v7）。运行脚本会在 `bin/installer/` 下生成两个 x64 安装包：
 
 ```powershell
-.\build-installer.ps1 -FfmpegDirectory "C:\tools\ffmpeg-release" -Version "1.0.1"
+.\build-installer.ps1 -FfmpegDirectory "C:\tools\ffmpeg-release"
 ```
+
+应用和 MSI 默认共用 `Version.props` 中的版本号。发布新版本时，修改该文件中的 `<Version>` 即可。传入 `-Version` 可同时覆盖本次打包的应用和 MSI 版本，格式为 `主版本.次版本.构建号`。
 
 - `maimai-timing-align-<Version>-x64.msi` 是完整版，包含 .NET 运行时、FFmpeg 和 ffprobe。
 - `maimai-timing-align-<Version>-x64-lite.msi` 是精简版。目标电脑需要安装 .NET 9 Desktop Runtime（x64），并把 `ffmpeg.exe` 和 `ffprobe.exe` 加入 `PATH`，或在软件设置中指定工具目录。
