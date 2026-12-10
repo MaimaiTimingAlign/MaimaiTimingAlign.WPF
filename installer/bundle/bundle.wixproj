@@ -1,0 +1,13 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+  <Import Project="../../Version.props" />
+  <PropertyGroup>
+    <OutputType>Bundle</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <AppVersion Condition="'$(AppVersion)' == ''">$(Version)</AppVersion>
+    <OutputName>maimai-timing-align-$(AppVersion)-x64-setup</OutputName>
+    <DefineConstants>AppVersion=$(AppVersion);AppMsi=$(AppMsi);BootstrapperDir=$(BootstrapperDir);DesktopRuntimeInstaller=$(DesktopRuntimeInstaller)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Netfx.wixext" Version="7.0.1" />
+  </ItemGroup>
+</Project>

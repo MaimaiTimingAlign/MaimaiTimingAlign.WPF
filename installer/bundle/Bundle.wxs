@@ -1,0 +1,27 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+  <Bundle Name="Maimai Timing Align" Manufacturer="Maimai Timing Align"
+          Version="$(AppVersion)" UpgradeCode="74F94CCB-A88A-4F21-B367-14D10A2653C3"
+          IconSourceFile="../../src/MaimaiTimingAlign.WPF/Assets/audio-lines.ico" Compressed="yes">
+    <BootstrapperApplication SourceFile="$(BootstrapperDir)\SetupUI.exe">
+      <Payload SourceFile="$(BootstrapperDir)\SetupUI.exe.config" />
+      <Payload SourceFile="$(BootstrapperDir)\mbanative.dll" />
+      <Payload SourceFile="$(BootstrapperDir)\WixToolset.BootstrapperApplicationApi.dll" />
+    </BootstrapperApplication>
+
+    <Variable Name="InstallFolder" Type="formatted" Value="[ProgramFiles64Folder]MaimaiTimingAlign" Persisted="yes" />
+    <Variable Name="InstallDesktopRuntime" Type="numeric" Value="1" Persisted="yes" />
+    <Variable Name="InstallFfmpeg" Type="numeric" Value="1" Persisted="yes" />
+    <netfx:DotNetCoreSearch Variable="DesktopRuntimeVersion" RuntimeType="desktop" Platform="x64" MajorVersion="9" />
+
+    <Chain>
+      <ExePackage Id="DesktopRuntime" SourceFile="$(DesktopRuntimeInstaller)"
+                  DetectCondition="DesktopRuntimeVersion &gt;= v9.0.0" InstallCondition="InstallDesktopRuntime = 1"
+                  InstallArguments="/install /quiet /norestart" PerMachine="yes" Permanent="yes" />
+      <MsiPackage Id="Application" SourceFile="$(AppMsi)" Visible="no">
+        <MsiProperty Name="INSTALLFOLDER" Value="[InstallFolder]" />
+        <MsiProperty Name="INSTALLFFMPEG" Value="[InstallFfmpeg]" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+</Wix>

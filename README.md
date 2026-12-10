@@ -1,98 +1,108 @@
-# maimai Timing Align (Windows 桌面端)
+# maimai Timing Align 桌面端
 
-## 这是什么
+**maimai Timing Align** 的 Windows 桌面客户端（WPF / .NET 9），用于将手元录像与外部音源（谱面确认视频或纯音频）自动对齐时间轴、混音并导出 MP4。
 
-这是 **maimai Timing Align** 的 Windows 桌面版（基于 WPF / .NET 9）。
+所有音视频分析与合成均在本地完成，直接读取原文件，无需启动后端服务或上传大体积素材。
 
-主要用来解决一个常见痛点：在机厅录了手元录像，又另外录/导出了音质更好的音源（纯音频或带画面的录像），想把两份素材严丝合缝地对齐、调好音量比例并导出成一段成片。
+## 功能特性
 
-相比网页版，桌面端的特点：
-- **纯本地跑**：直接读取本地原文件，不用起后端服务，也不用把大视频上传/复制到后台。
-- **开箱即用**：内置 LibVLC 负责音视频播放和混音试听，不需要电脑提前装 VLC。
-- **自带草稿和轻度剪辑**：做到一半关掉窗口会自动保存草稿；对齐后还能顺手裁掉开头结尾废片，或者把某一段静音，不用再专门开剪辑软件。
+- **素材导入与谱面检索**：支持拖入本地录像与音频/视频音源；也可按曲名、别名、假名读音或曲师搜索谱面，直接下载 B 站谱面确认视频作为音源。
+- **自动时间轴对齐**：支持限定录像搜索区间与音源截取范围，提供综合、频谱峰值指纹、分频带匹配三种算法，自动分析候选插入点。
+- **同步试听与毫秒级微调**：内置 LibVLC 播放组件，免装额外解码器；支持开头/结尾/当前位置同步试听、`±1 / ±10 / ±100 ms` 偏移微调、手动指定插入点，以及原声与音源的独立增益（0–4×）和静音控制。
+- **轻度剪辑**：对齐后可在剪辑台按时间段标记「裁掉选段」（移除音画）或「禁音选段」（保留画面），预览无误后直接导出成片。
+- **草稿自动保存**：工作进度自动落盘，意外退出或重启程序后可恢复上次状态。
 
----
+## 安装
 
-## 如何快速使用
+在 Releases 页面获取最新版本：
 
-### 1. 获取程序
-- **普通用户**：直接下载安装版（`.msi`）安装，或解压便携版压缩包后双击 `MaimaiTimingAlign.WPF.exe`（发布包已内置 FFmpeg，无需额外配置）。
+- **安装包（`*-x64-setup.exe`）**：内置主程序、FFmpeg 与 .NET 9 Windows Desktop Runtime，支持离线安装（已安装兼容运行时的系统会自动跳过）。
+- **便携版（`*.zip`）**：解压后运行 `MaimaiTimingAlign.WPF.exe`。非自包含包需系统已安装 [.NET 9 Windows Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0)。
 
-### 2. 五步完成对齐与导出
-界面左侧是工作区标签页，右侧是预览画面和底部时间线，按顺序往下走即可：
+> 程序按 **设置页指定目录 → 程序目录 `ffmpeg/` → 系统 `PATH`** 的顺序查找 `ffmpeg.exe` 与 `ffprobe.exe`（安装包与默认便携包均已内置）。
 
-1. **素材**：分别点击「打开录像…」和「打开音源…」（也支持直接把文件拖进对应区域）。音源既可以是 `.mp3`/`.wav`/`.flac` 等纯音频，也可以是视频文件。
-2. **选区分析**：
-   - 如果录像很长、歌只在其中一段，可以先框选「录像搜索范围」来缩小搜索区间，这样算得更快更准。
-   - 如有需要可裁剪「音源选区」（决定最终要拿音源的哪一段去叠加）。
-   - 算法一般保持默认的 **综合模式（推荐）**，点 **开始分析**。
-3. **试听调整**：
-   - 分析完成后，从候选插入点里选一个匹配度最高的（如果不准，也可以切到 **手动模式** 自己定插入点）。
-   - 用 `±1 / ±10 / ±100`（毫秒）按钮微调偏移，拉动滑块调整「现场原声」和「音源」的音量或静音。
-   - 点 **试听开头 / 试听结尾 / 从当前位置试听**，确认音画是否对齐。
-4. **导出（直接出片）**：确认无误后切到 **导出** 页，点 **选择位置并导出 MP4…**。
-5. **剪辑（可选）**：如果想在混音基础上裁掉某几段或把某段消音，在试听页点 **将当前混音放入剪辑台**，切到 **剪辑** 页标记「裁掉选段」或「禁音选段」，预览没问题后点 **导出剪辑 MP4…**。
+## 使用说明
 
-> **小提示**：工作进度会每秒自动保存草稿到 `%LocalAppData%\MaimaiTimingAlign\Drafts`，意外关闭或中途退出时，下次打开会弹窗询问是否继续上次进度。
+1. **导入素材**：在「素材」页选择或拖入手元录像与音源文件，或点击「按谱面导入…」检索并下载谱面视频。
+2. **选区分析**：在「选区分析」页按需缩小录像搜索范围、裁剪音源区间，选择对齐算法（默认推荐「综合模式」）后点击「开始分析」。
+3. **试听调整**：在「试听调整」页选择候选点（或切换手动模式指定位置），微调毫秒偏移与双轨音量，分段试听确认同步效果。
+4. **剪辑（可选）**：点击「将当前混音放入剪辑台」，在「剪辑」页框选区间进行裁切或静音处理并预览。
+5. **导出**：在「导出」页勾选确认项后导出 MP4；若使用了剪辑台，直接在「剪辑」页点击「导出剪辑 MP4…」。
 
----
+应用配置、未完成草稿及谱面音源缓存均保存在 `%LocalAppData%\MaimaiTimingAlign\`。可在「设置」页调整外观主题、默认输出目录、文件名模板（支持 `{video}`、`{source}`、`{type}` 占位符）及自定义 FFmpeg 目录。
 
-## 如何开发
+## 开发与构建
 
 ### 环境要求
+
 - Windows 10 / 11
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
-- **FFmpeg 与 ffprobe**：本地调试时，程序会优先查找编译输出目录旁 `ffmpeg/ffmpeg.exe` 和 `ffmpeg/ffprobe.exe`，找不到再去系统 `PATH` 里找。确保至少有一处可用。
+- `ffmpeg` 与 `ffprobe`（配置到系统 `PATH`，或在程序设置页中指定路径）
 
-### 源码依赖说明
-`src/MaimaiTimingAlign.WPF/MaimaiTimingAlign.WPF.csproj` 通过相对路径引用了核心库：
-```xml
-<ProjectReference Include="../../../backend/src/MaimaiTimingAlign.Core/MaimaiTimingAlign.Core.csproj" />
+### 源码依赖与本地运行
+
+项目通过相对路径引用后端仓库的核心库 `MaimaiTimingAlign.Core`，目录需保持同级结构：
+
+```text
+<workspace>/
+├── backend/src/MaimaiTimingAlign.Core/
+└── wpf/src/MaimaiTimingAlign.WPF/
 ```
-- **如果你是从主仓库完整克隆的**：目录结构已经对齐，直接编译运行即可。
-- **如果你是单独克隆本仓库的**：需要把 `backend` 仓库放在同级目录结构下（即 `../backend/src/MaimaiTimingAlign.Core/`），或者手动修改 `.csproj` 中的引用路径。
 
-### 本地运行与调试
-在 `wpf` 目录下执行：
+从主仓库克隆时结构已对齐；若单独克隆本仓库，请将 `backend` 仓库置于同级目录（或修改 `MaimaiTimingAlign.WPF.csproj` 中的引用路径）。
+
+在 `wpf/` 目录下运行：
+
 ```powershell
 dotnet run --project src/MaimaiTimingAlign.WPF
 ```
-或者在主仓库根目录直接用 Visual Studio / JetBrains Rider 打开 `MaimaiTimingAlign.sln`，将 `MaimaiTimingAlign.WPF` 设为启动项目。
 
-### 代码结构速览
-源码位于 `src/MaimaiTimingAlign.WPF/`。
+也可在主仓库根目录使用 Visual Studio 或 JetBrains Rider 打开 `MaimaiTimingAlign.sln` 进行调试。
 
-- `Views/` 包含主窗口、剪辑台、草稿保存与恢复以及设置页。
-- `Controls/` 包含 LibVLC 播放器、区间编辑器和录像时间线。
-- `ViewModels/WorkspaceViewModel.cs` 管理工作区状态、混音区间与增益计算。
-- `Settings/DesktopSettings.cs` 负责桌面端设置的读写。
-- `Utilities/Timing.cs` 负责微秒级时间戳的解析与格式化。
-- `Assets/` 存放应用图标及其 SVG 源文件。
+### 打包发布
 
-### 打包发布与制作安装包
+打包前需准备一份静态编译的 FFmpeg 发行包（根目录或 `bin/` 子目录内包含 `ffmpeg.exe`、`ffprobe.exe`，根目录包含 `LICENSE`）。
 
-#### 1. 打包便携版（`publish.ps1`）
-需要提前准备一份静态编译的 FFmpeg 发行包（目录下需包含 `ffmpeg.exe`、`ffprobe.exe` 和 `LICENSE`，也支持外层目录套 `bin/` 的标准发行包结构）。
+**便携版（`publish.ps1`）**
 
 ```powershell
-# 依赖本机已安装 .NET 9 Windows Desktop Runtime
+# 框架依赖版（需目标机器安装 .NET 9 Desktop Runtime）
 .\publish.ps1 -FfmpegDirectory "C:\tools\ffmpeg-release"
 
-# 携带 .NET 运行时（体积更大，但目标电脑免装环境）
+# 自包含版（内置 .NET 运行时）
 .\publish.ps1 -FfmpegDirectory "C:\tools\ffmpeg-release" -SelfContained
-```
-产物默认输出到 `bin/publish/win-x64/`，同时会打好一个同名的 `.zip` 压缩包，并自动生成 FFmpeg 版本来源说明 `ffmpeg/SOURCE.txt`。
 
-#### 2. 构建 MSI 安装包（`build-installer.ps1`）
-安装包工程位于 `installer/installer.wixproj`（基于 WiX Toolset v7）。运行脚本会在 `bin/installer/` 下生成两个 x64 安装包：
+# 不内置 FFmpeg
+.\publish.ps1 -SkipFfmpeg
+```
+
+默认输出到 `bin/publish/win-x64/` 并生成同名 `.zip` 压缩包（附带 `ffmpeg/SOURCE.txt` 记录 FFmpeg 版本信息）。可通过 `-Runtime win-arm64`、`-Version`、`-OutputDirectory`、`-SkipArchive` 调整构建参数。
+
+**离线安装包（`build-installer.ps1`）**
 
 ```powershell
 .\build-installer.ps1 -FfmpegDirectory "C:\tools\ffmpeg-release"
 ```
 
-应用和 MSI 默认共用 `Version.props` 中的版本号。发布新版本时，修改该文件中的 `<Version>` 即可。传入 `-Version` 可同时覆盖本次打包的应用和 MSI 版本，格式为 `主版本.次版本.构建号`。
+基于 WiX Toolset 构建应用 MSI 与 Burn 离线安装程序，输出为 `bin/installer/maimai-timing-align-<Version>-x64-setup.exe`。
 
-- `maimai-timing-align-<Version>-x64.msi` 是完整版，包含 .NET 运行时、FFmpeg 和 ffprobe。
-- `maimai-timing-align-<Version>-x64-lite.msi` 是精简版。目标电脑需要安装 .NET 9 Desktop Runtime（x64），并把 `ffmpeg.exe` 和 `ffprobe.exe` 加入 `PATH`，或在软件设置中指定工具目录。
+- 版本号默认读取 `Version.props`，可通过 `-Version <主.次.构建>` 覆盖。
+- 脚本会自动从微软官方下载对应版本的 `.NET 9 Desktop Runtime` 安装程序并校验 SHA-512，也可通过 `-DesktopRuntimeInstaller` 指定本地已下载的文件。
 
-两个安装包对应同一个应用，可以直接安装同版本的另一种包来切换。
+### 目录结构
+
+```text
+wpf/
+├── src/MaimaiTimingAlign.WPF/
+│   ├── Views/                # 主窗口、剪辑台、草稿恢复、谱面导入窗口与设置页
+│   ├── Controls/             # LibVLC 播放器、区间编辑器、时间线控件
+│   ├── Features/ChartAudio/  # 谱面目录缓存与 B 站音源视频下载
+│   ├── ViewModels/           # 工作区状态、混音区间与增益计算
+│   ├── Settings/             # 本地设置读写与文件名模板
+│   ├── Utilities/            # 微秒级时间戳解析与格式化
+│   └── Assets/               # 应用图标资源
+├── installer/                # WiX MSI 工程、Burn 捆绑包与自定义安装界面 (SetupUI)
+├── publish.ps1               # 便携版发布脚本
+├── build-installer.ps1       # 离线安装包构建脚本
+└── Version.props             # 统一版本号定义
+```

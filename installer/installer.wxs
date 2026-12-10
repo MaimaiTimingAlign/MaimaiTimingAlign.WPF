@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
-     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <?define AppDisplayName = "Maimai Timing Align" ?>
   <Package Name="$(AppDisplayName)"
            Manufacturer="$(AppDisplayName)"
            Version="$(AppVersion)"
            UpgradeCode="DD8FC28D-B24F-4F1A-8B74-9183CC356A65"
            Scope="perMachine">
-    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize"
+    <MajorUpgrade AllowSameVersionUpgrades="yes" MigrateFeatures="no" Schedule="afterInstallInitialize"
                   DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="ApplicationIcon.exe" SourceFile="$(PublishDir)\MaimaiTimingAlign.WPF.exe" />
     <Property Id="ARPPRODUCTICON" Value="ApplicationIcon.exe" />
 
-    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
-    <UIRef Id="WixUI_ErrorProgressText" />
-    <UI>
-      <!-- Override navigation to skip the built-in placeholder license page. -->
-      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="3" Condition="NOT Installed" />
-      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="3" />
-    </UI>
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <Property Id="INSTALLFFMPEG" Secure="yes" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="MaimaiTimingAlign" />
+      <Directory Id="INSTALLFOLDER" Name="MaimaiTimingAlign">
+        <Directory Id="FfmpegFolder" Name="ffmpeg" />
+      </Directory>
     </StandardDirectory>
 
     <Feature Id="Application" Title="$(AppDisplayName)">
       <ComponentGroupRef Id="ApplicationFiles" />
+    </Feature>
+    <Feature Id="Ffmpeg" Title="FFmpeg" Level="1">
+      <Level Value="0" Condition="NOT Installed AND NOT (INSTALLFFMPEG = 1)" />
+      <ComponentGroupRef Id="FfmpegFiles" />
     </Feature>
   </Package>
 
@@ -39,7 +39,11 @@
       </Component>
       <Files Include="$(PublishDir)\**">
         <Exclude Files="$(PublishDir)\MaimaiTimingAlign.WPF.exe" />
+        <Exclude Files="$(PublishDir)\ffmpeg\**" />
       </Files>
+    </ComponentGroup>
+    <ComponentGroup Id="FfmpegFiles" Directory="FfmpegFolder">
+      <Files Include="$(PublishDir)\ffmpeg\*" />
     </ComponentGroup>
   </Fragment>
 </Wix>

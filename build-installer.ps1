@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $FfmpegDirectory,
+    [ValidateNotNullOrEmpty()] [string] $DesktopRuntimeInstaller,
     [ValidateNotNullOrEmpty()] [string] $Version
 )
 
@@ -19,15 +20,14 @@ if ($msiVersion.Major -gt 255 -or $msiVersion.Minor -gt 255 -or $msiVersion.Buil
 }
 
 $installerProject = Join-Path $PSScriptRoot 'installer/installer.wixproj'
+$bundleProject = Join-Path $PSScriptRoot 'installer/bundle/bundle.wixproj'
+$setupUiProject = Join-Path $PSScriptRoot 'installer/SetupUI/SetupUI.csproj'
 $outputDirectory = Join-Path $PSScriptRoot 'bin/installer'
 $stagingDirectory = Join-Path $PSScriptRoot "obj/installer/$([guid]::NewGuid())"
 $publishScript = Join-Path $PSScriptRoot 'publish.ps1'
 $packageName = "maimai-timing-align-$msiVersion-x64"
-$variants = @(
-    @{ Name = $packageName; PublishOptions = @{ FfmpegDirectory = $FfmpegDirectory; SelfContained = $true } }
-    @{ Name = "$packageName-lite"; PublishOptions = @{ SkipFfmpeg = $true } }
-)
-$stagedInstallers = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+$runtimeVersion = '9.0.23'
+$runtimeHash = 'a68fe700452b90fb419d6fd7980453387a60d7dba53850a19d26d1c8b0999c031b918a7406689c91cec41ad797c7d2902d40c0f33aedfd52d40769d355b0a272'
 $previousConsoleEncoding = [Console]::OutputEncoding
 $previousDotnetLanguage = $env:DOTNET_CLI_UI_LANGUAGE
 
@@ -35,38 +35,56 @@ try {
     [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
     $env:DOTNET_CLI_UI_LANGUAGE = 'en-US'
 
-    foreach ($variant in $variants) {
-        $variantDirectory = Join-Path $stagingDirectory $variant.Name
-        $publishDirectory = Join-Path $variantDirectory 'publish'
-        $wixOutput = Join-Path $variantDirectory 'msi'
-        $wixIntermediate = Join-Path $variantDirectory 'wix-obj'
-        $publishOptions = $variant.PublishOptions
-
-        Write-Host "Publishing $($variant.Name)..."
-        if ($PSBoundParameters.ContainsKey('Version')) {
-            $publishOptions.Version = $msiVersion.ToString()
-        }
-        & $publishScript -Runtime win-x64 -OutputDirectory $publishDirectory -SkipArchive @publishOptions
-
-        Write-Host "Building $($variant.Name).msi..."
-        & dotnet build $installerProject -c Release "-p:PublishDir=$publishDirectory" "-p:AppVersion=$msiVersion" `
-            "-p:OutputName=$($variant.Name)" "-p:OutputPath=$wixOutput/" "-p:IntermediateOutputPath=$wixIntermediate/"
-        if ($LASTEXITCODE -ne 0) { throw "WiX build failed for $($variant.Name) ($LASTEXITCODE)." }
-        $installer = Join-Path $wixOutput "$($variant.Name).msi"
-        if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw "WiX installer was not found: $installer" }
-        $stagedInstallers.Add((Get-Item -LiteralPath $installer))
+    New-Item -ItemType Directory -Path $stagingDirectory -Force | Out-Null
+    $runtimeFileName = "windowsdesktop-runtime-$runtimeVersion-win-x64.exe"
+    $runtimePayload = Join-Path $stagingDirectory $runtimeFileName
+    if ($DesktopRuntimeInstaller) {
+        Copy-Item -LiteralPath $DesktopRuntimeInstaller -Destination $runtimePayload
+    } else {
+        $runtimeUrl = "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/$runtimeVersion/$runtimeFileName"
+        Write-Host "Acquiring .NET Desktop Runtime $runtimeVersion for the offline bundle..."
+        Invoke-WebRequest -Uri $runtimeUrl -OutFile $runtimePayload
     }
+    if ((Get-FileHash -LiteralPath $runtimePayload -Algorithm SHA512).Hash -ne $runtimeHash) {
+        throw "The SHA-512 checksum for $runtimeFileName does not match Microsoft's release metadata."
+    }
+
+    $publishDirectory = Join-Path $stagingDirectory 'publish'
+    $msiOutput = Join-Path $stagingDirectory 'msi'
+    $msiIntermediate = Join-Path $stagingDirectory 'msi-obj'
+    $setupUiOutput = Join-Path $stagingDirectory 'setup-ui'
+    $bundleOutput = Join-Path $stagingDirectory 'bundle'
+    $bundleIntermediate = Join-Path $stagingDirectory 'bundle-obj'
+    $publishOptions = @{ FfmpegDirectory = $FfmpegDirectory }
+    if ($PSBoundParameters.ContainsKey('Version')) {
+        $publishOptions.Version = $msiVersion.ToString()
+    }
+    & $publishScript -Runtime win-x64 -OutputDirectory $publishDirectory -SkipArchive @publishOptions
+
+    Write-Host 'Building the application MSI...'
+    & dotnet build $installerProject -c Release "-p:PublishDir=$publishDirectory" "-p:AppVersion=$msiVersion" `
+        "-p:OutputPath=$msiOutput/" "-p:IntermediateOutputPath=$msiIntermediate/"
+    if ($LASTEXITCODE -ne 0) { throw "WiX MSI build failed ($LASTEXITCODE)." }
+    $appMsi = Join-Path $msiOutput "$packageName.msi"
+
+    Write-Host 'Building the setup UI...'
+    & dotnet publish $setupUiProject -c Release -o $setupUiOutput
+    if ($LASTEXITCODE -ne 0) { throw "Setup UI build failed ($LASTEXITCODE)." }
+
+    Write-Host 'Building the offline Burn setup...'
+    & dotnet build $bundleProject -c Release "-p:AppVersion=$msiVersion" "-p:AppMsi=$appMsi" `
+        "-p:BootstrapperDir=$setupUiOutput" "-p:DesktopRuntimeInstaller=$runtimePayload" `
+        "-p:OutputPath=$bundleOutput/" "-p:IntermediateOutputPath=$bundleIntermediate/"
+    if ($LASTEXITCODE -ne 0) { throw "WiX Burn build failed ($LASTEXITCODE)." }
 
     New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
-    foreach ($installer in $stagedInstallers) {
-        $destination = Join-Path $outputDirectory $installer.Name
-        Copy-Item -LiteralPath $installer.FullName -Destination $destination -Force
-        $debugSymbols = [IO.Path]::ChangeExtension($installer.FullName, '.wixpdb')
-        if (Test-Path -LiteralPath $debugSymbols -PathType Leaf) {
-            Copy-Item -LiteralPath $debugSymbols -Destination $outputDirectory -Force
-        }
-        Write-Host "Installer: $destination"
+    $installer = Join-Path $bundleOutput "$packageName-setup.exe"
+    Copy-Item -LiteralPath $installer -Destination $outputDirectory -Force
+    $debugSymbols = [IO.Path]::ChangeExtension($installer, '.wixpdb')
+    if (Test-Path -LiteralPath $debugSymbols -PathType Leaf) {
+        Copy-Item -LiteralPath $debugSymbols -Destination $outputDirectory -Force
     }
+    Write-Host "Installer: $(Join-Path $outputDirectory (Split-Path $installer -Leaf))"
 } finally {
     [Console]::OutputEncoding = $previousConsoleEncoding
     $env:DOTNET_CLI_UI_LANGUAGE = $previousDotnetLanguage

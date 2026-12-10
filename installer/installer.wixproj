@@ -11,6 +11,6 @@
     <DefineConstants>PublishDir=$(PublishDir);AppVersion=$(AppVersion)</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="WixToolset.UI.wixext" Version="7.0.1" />
+    <Compile Remove="bundle/**/*.wxs" />
   </ItemGroup>
 </Project>
